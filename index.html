@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaturaFlow - Gerenciador de Faturas de Cartão</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        },
+                        surface: {
+                            800: '#1e293b',
+                            850: '#162032',
+                            900: '#0f172a',
+                            950: '#090e1a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- PDF.js via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <style>
+        /* Custom Scrollbar for polished fintech feel */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.3);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.7);
+        }
+        .dark body {
+            background-color: #090e1a;
+            color: #f8fafc;
+        }
+        body {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        /* Smooth fade-in for view transitions */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col lg:flex-row transition-colors duration-200">
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden flex items-center justify-between px-4 py-3 bg-white dark:bg-surface-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                <i data-lucide="credit-card" class="w-5 h-5"></i>
+            </div>
+            <span class="font-bold text-lg tracking-tight">Fatura<span class="text-indigo-500">Flow</span></span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="openImportModal()" class="p-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm" title="Importar Fatura">
+                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+            </button>
+            <button onclick="toggleSidebar()" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-white dark:bg-surface-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+        <!-- Brand Logo -->
+        <div class="p-6 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-xl tracking-tight leading-none">Fatura<span class="text-indigo-500">Flow</span></h1>
+                    <p class="text-[11px] font-medium text-slate-400 mt-1">Análise de Cartão de Crédito</p>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-200">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Primary CTA: Import PDF -->
+        <div class="px-5 mb-5">
+            <button onclick="openImportModal()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/25 transition-all active:scale-[0.98]">
+                <i data-lucide="file-up" class="w-4 h-4"></i>
+                Importar Fatura (PDF)
+            </button>
+        </div>
+
+        <!-- Main Nav Links -->
+        <nav class="flex-1 overflow-y-auto px-4 space-y-6">
+            <div>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Visão Geral</p>
+                <div class="space-y-1">
+                    <button onclick="navigateTo('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        Dashboard Geral
+                    </button>
+                    <button onclick="openCategoriesModal()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors">
+                        <i data-lucide="tags" class="w-4 h-4"></i>
+                        Gerenciar Categorias
+                    </button>
+                    <button onclick="openApiKeyModal()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                        Configurar Chave (IA)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Empty State Banner (shown when no invoices exist) -->
+            <div id="dashboard-empty" class="hidden rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white/50 dark:bg-surface-900/50 p-10 text-center">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-2">Nenhuma fatura importada ainda</h3>
+                <p class="text-slate-500 dark:text-slate-400 max-w-md mx-auto text-sm mb-6">
+                    Importe o PDF da sua fatura fechada (Nubank, Itaú, Bradesco, Inter, Santander, etc.), cole o texto ou carregue uma fatura de exemplo para ver seus gráficos e projeções.
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button onclick="openImportModal()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center gap-2 shadow-lg shadow-indigo-600/20">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i> Importar PDF
+                    </button>
+                    <button onclick="loadSampleInvoice()" class="px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-surface-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> Testar com Exemplo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Data Content -->
+            <div id="dashboard-content" class="space-y-6">
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total no Período</span>
+                            <div class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+                                <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <p id="kpi-total-period" class="text-2xl font-bold tracking-tight">R$ 0,00</p>
+                        <p id="kpi-months-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 faturas importadas</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Média Mensal</span>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+                                <i data-lucide="trending-up" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <p id="kpi-monthly-avg" class="text-2xl font-bold tracking-tight">R$ 0,00</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Baseado nos meses fechados</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Maior Categoria</span>
+                            <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+                                <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <p id="kpi-top-cat" class="text-xl font-bold tracking-tight truncate">-</p>
+                        <p id="kpi-top-cat-val" class="text-xs text-slate-500 dark:text-slate-400 mt-1">R$ 0,00 (0%)</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Comprometido Futuro</span>
+                            <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
+                                <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <p id="kpi-future-installments" class="text-2xl font-bold tracking-tight">R$ 0,00</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Parcelas pendentes nos próx. meses</p>
+                    </div>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Monthly Evolution Chart -->
+                    <div class="lg:col-span-2 bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-bold text-base">Evolução Mensal</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Total gasto por mês fechado</p>
+                            </div>
+                        </div>
+                        <div class="h-72 relative">
+                            <canvas id="chart-monthly-evolution"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Category Distribution Chart -->
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                        <div class="flex items-start justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="font-bold text-base">Distribuição por Categoria</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Acumulado do período</p>
+                            </div>
+                            <button onclick="openCategoriesModal()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500/20 transition-colors shrink-0">
+                                + Categorias
+                            </button>
+                        </div>
+                        <div class="h-60 relative flex items-center justify-center">
+                            <canvas id="chart-overall-categories"></canvas>
+                        </div>
+                        <div id="overall-category-legend" class="mt-4 space-y-2 max-h-36 overflow-y-auto pr-1 text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- Future Projections Card -->
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="font-bold text-base flex items-center gap-2">
+                                <i data-lucide="telescope" class="w-4 h-4 text-indigo-500"></i>
+                                Projeção de Gastos Futuros (Próximos 6 Meses)
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Combina parcelas já comprometidas + estimativa de gastos à vista/recorrentes (média).</p>
+                        </div>
+                    </div>
+                    <div class="h-64 relative">
+                        <canvas id="chart-projection"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Invoices Cards -->
+                <div>
+                    <h3 class="font-bold text-lg mb-3">Faturas Importadas</h3>
+                    <div id="dashboard-months-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: MONTH DETAIL -->
+        <section id="view-month" class="hidden space-y-6 fade-in">
+            <!-- Header -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="navigateTo('dashboard')" class="p-2 rounded-xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition-colors" title="Voltar ao Dashboard">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h2 id="month-view-title" class="text-2xl sm:text-3xl font-bold tracking-tight">Mês / Ano</h2>
+                        <p id="month-view-subtitle" class="text-sm text-slate-500 dark:text-slate-400">Detalhamento completo da fatura</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openAddTransactionModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-sm">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Adicionar Lançamento
+                    </button>
+                    <button onclick="deleteCurrentMonth()" class="px-3.5 py-2 rounded-xl text-sm font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i> Excluir Mês
+                    </button>
+                </div>
+            </div>
+
+            <!-- Month KPIs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total da Fatura</span>
+                    <p id="month-kpi-total" class="text-2xl font-bold tracking-tight mt-2">R$ 0,00</p>
+                </div>
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Qtd. de Lançamentos</span>
+                    <p id="month-kpi-count" class="text-2xl font-bold tracking-tight mt-2">0</p>
+                </div>
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ticket Médio</span>
+                    <p id="month-kpi-avg" class="text-2xl font-bold tracking-tight mt-2">R$ 0,00</p>
+                </div>
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Parcelado</span>
+                    <p id="month-kpi-installments" class="text-2xl font-bold tracking-tight mt-2 text-amber-500">R$ 0,00</p>
+                </div>
+            </div>
+
+            <!-- Month Chart + Filters Panel -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Category Chart for Month -->
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <h3 class="font-bold text-base mb-1">Gastos por Categoria</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Distribuição deste mês</p>
+                    <div class="h-56 relative flex items-center justify-center">
+                        <canvas id="chart-month-categories"></canvas>
+                    </div>
+                </div>
+
+                <!-- Filters Box -->
+                <div class="lg:col-span-2 bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-base flex items-center gap-2">
+                                <i data-lucide="filter" class="w-4 h-4 text-indigo-500"></i>
+                                Filtros e Classificação
+                            </h3>
+                            <button onclick="resetFilters()" class="text-xs font-medium text-indigo-500 hover:underline">Limpar filtros</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Search -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Estabelecimento / Descrição / Tag</label>
+                                <div class="relative">
+                                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="filter-search" oninput="renderMonthTable()" placeholder="Ex: Uber, iFood, Netflix..." class="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                </div>
+                            </div>
+
+                            <!-- Category Filter -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Categoria</label>
+                                <select id="filter-category" onchange="renderMonthTable()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                    <option value="all">Todas as categorias</option>
+                                </select>
+                            </div>
+
+                            <!-- Type Filter -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Tipo de Gasto</label>
+                                <select id="filter-type" onchange="renderMonthTable()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                    <option value="all">Todos os tipos</option>
+                                    <option value="À vista">À vista</option>
+                                    <option value="Parcelado">Parcelado</option>
+                                    <option value="Fixo">Fixo</option>
+                                    <option value="Variável">Variável</option>
+                                </select>
+                            </div>
+
+                            <!-- Value Range -->
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Valor Mín. (R$)</label>
+                                    <input type="number" step="0.01" id="filter-min" oninput="renderMonthTable()" placeholder="0" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Valor Máx. (R$)</label>
+                                    <input type="number" step="0.01" id="filter-max" oninput="renderMonthTable()" placeholder="Máx" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filtered Summary Bar -->
+                    <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span class="text-slate-500 dark:text-slate-400">Exibindo <strong id="filter-result-count" class="text-slate-900 dark:text-white">0</strong> lançamentos</span>
+                        <span class="text-slate-500 dark:text-slate-400">Subtotal filtrado: <strong id="filter-result-total" class="text-indigo-500">R$ 0,00</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Transactions Table -->
+            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-surface-850 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('date')">
+                                    Data <span id="sort-icon-date" class="ml-1">?</span>
+                                </th>
+                                <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('description')">
+                                    Estabelecimento / Descrição <span id="sort-icon-description" class="ml-1">?</span>
+                                </th>
+                                <th class="py-2 px-3">Categoria</th>
+                                <th class="py-2 px-3">Tipo / Parcela</th>
+                                <th class="py-2 px-3 text-right cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('amount')">
+                                    Valor <span id="sort-icon-amount" class="ml-1">?</span>
+                                </th>
+                                <th class="py-2 px-3 text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactions-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL: IMPORT PDF / TEXT -->
+    <div id="modal-import" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden my-auto fade-in">
+            <!-- Header -->
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                    <h3 class="font-bold text-lg">Importar Fatura</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">O processamento é 100% local no seu navegador. Nenhum dado sai do seu dispositivo.</p>
+                </div>
+                <button onclick="closeModal('modal-import')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Step 1: Upload or Paste -->
+            <div id="import-step-1" class="p-6 space-y-5">
+                <!-- Tabs -->
+                <div class="flex flex-wrap p-1 rounded-xl bg-slate-100 dark:bg-surface-950 w-fit gap-1">
+                    <button onclick="switchImportTab('pdf')" id="tab-btn-pdf" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-surface-800 shadow-sm text-indigo-500">Arquivo PDF</button>
+                    <button onclick="switchImportTab('text')" id="tab-btn-text" class="px-4 py-1.5 rounded-lg text-sm font-medium text-slate-500">Colar Texto</button>
+                </div>
+
+                <!-- PDF Dropzone -->
+                <div id="import-tab-pdf">
+                    <div id="dropzone" onclick="document.getElementById('pdf-file-input').click()" class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-500 rounded-2xl p-10 text-center cursor-pointer transition-colors bg-slate-50/50 dark:bg-surface-950/50">
+                        <input type="file" id="pdf-file-input" accept="application/pdf" class="hidden" onchange="handlePDFUpload(event)">
+                        <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="file-up" class="w-7 h-7"></i>
+                        </div>
+                        <p class="font-semibold text-base">Arraste e solte o PDF da fatura aqui</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">ou clique para selecionar no seu computador</p>
+                        <div id="pdf-loading" class="hidden mt-4 flex flex-col items-center justify-center gap-2 text-indigo-500 text-sm font-medium">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+                                <span id="pdf-loading-text">Lendo páginas visualmente...</span>
+                            </div>
+                            <div class="w-56 h-1.5 bg-slate-200 dark:bg-surface-800 rounded-full overflow-hidden">
+                                <div id="pdf-progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Paste Text Area -->
+                <div id="import-tab-text" class="hidden space-y-3">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Cole abaixo as linhas da sua fatura (ex: <code>12/11 UBER *TRIP 01/03 45,90</code> ou <code>05 NOV iFood Restaurante 89,50</code>):</p>
+                    <textarea id="raw-text-input" rows="7" placeholder="12/11 IFOOD *RESTAURANTE 78,90&#10;15/11 MERCADO LIVRE 02/10 149,90&#10;18/11 NETFLIX.COM 55,90" class="w-full p-3.5 rounded-xl text-sm font-mono bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"></textarea>
+                    <button onclick="parseManualText()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i> Analisar Texto Colado
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <button onclick="closeModal('modal-import'); loadSampleInvoice();" class="text-xs font-medium text-indigo-500 hover:underline flex items-center gap-1">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Prefere testar agora? Carregar fatura de exemplo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Review Parsed Transactions -->
+            <div id="import-step-2" class="hidden p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-slate-50 dark:bg-surface-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <div class="flex flex-col gap-2">
+                        <div class="flex items-center gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Mês de Referência</label>
+                                <select id="review-month" class="px-3 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                    <option value="01">Janeiro</option>
+                                    <option value="02">Fevereiro</option>
+                                    <option value="03">Março</option>
+                                    <option value="04">Abril</option>
+                                    <option value="05">Maio</option>
+                                    <option value="06">Junho</option>
+                                    <option value="07">Julho</option>
+                                    <option value="08">Agosto</option>
+                                    <option value="09">Setembro</option>
+                                    <option value="10">Outubro</option>
+                                    <option value="11">Novembro</option>
+                                    <option value="12">Dezembro</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Ano</label>
+                                <input type="number" id="review-year" value="2026" min="2015" max="2035" class="w-24 px-3 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                        <div id="auto-detected-badge" class="hidden inline-flex items-center gap-1.5 w-fit px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[11px] font-semibold">
+                            <i data-lucide="sparkles" class="w-3 h-3"></i>
+                            Mês detectado automaticamente
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-slate-500">Identificamos <strong id="review-count">0</strong> itens <span id="review-pages-info" class="text-slate-400"></span></p>
+                        <p class="text-lg font-bold text-indigo-500" id="review-total">R$ 0,00</p>
+                        <div class="mt-2 flex items-center justify-end gap-2">
+                            <label for="review-expected-total" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Valor real da fatura (opcional):</label>
+                            <input type="number" step="0.01" id="review-expected-total" oninput="onExpectedTotalInput()" placeholder="Ex: 14250.90" class="w-32 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500 text-right">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reconciliation Card (Extracted vs Declared PDF Total) -->
+                <div id="reconciliation-card" class="hidden p-3.5 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i id="reconciliation-icon" data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                        <span id="reconciliation-text" class="font-medium"></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="reconciliation-diff" class="font-bold whitespace-nowrap"></span>
+                        <button type="button" id="btn-adjust-diff" onclick="adjustRemainingDifference()" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold text-[11px] whitespace-nowrap transition-colors">
+                            Lançar diferença
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Review List -->
+                <div class="max-h-80 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 dark:bg-surface-850 sticky top-0 border-b border-slate-200 dark:border-slate-800">
+                            <tr>
+                                <th class="py-1.5 px-2.5">Data</th>
+                                <th class="py-1.5 px-2.5">Descrição</th>
+                                <th class="py-1.5 px-2.5">Categoria</th>
+                                <th class="py-1.5 px-2.5 text-right">Valor</th>
+                                <th class="py-1.5 px-2 text-center"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="review-table-body" class="divide-y divide-slate-200 dark:divide-slate-800">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Collapsible Raw Text Debug Viewer -->
+                <details class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-surface-950/60 overflow-hidden">
+                    <summary class="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-surface-850 flex items-center gap-2">
+                        <span>Ver texto bruto extraído (Debug)</span>
+                    </summary>
+                    <pre id="debug-raw-text" class="px-4 py-3 text-[11px] font-mono text-slate-600 dark:text-slate-400 max-h-48 overflow-auto whitespace-pre-wrap border-t border-slate-200 dark:border-slate-800"></pre>
+                </details>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <button onclick="resetImportModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-surface-800">Voltar</button>
+                    <button onclick="confirmSaveImportedInvoice()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-600/20 flex items-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i> Salvar Fatura
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EDIT / ADD TRANSACTION -->
+    <div id="modal-transaction" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 id="tx-modal-title" class="font-bold text-lg">Editar Lançamento</h3>
+                <button onclick="closeModal('modal-transaction')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="tx-form" onsubmit="saveTransactionForm(event)" class="p-6 space-y-4">
+                <input type="hidden" id="tx-id">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Data</label>
+                        <input type="date" id="tx-date" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Valor (R$)</label>
+                        <input type="number" step="0.01" id="tx-amount" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Descrição / Estabelecimento</label>
+                    <input type="text" id="tx-desc" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Categoria</label>
+                        <select id="tx-category" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Tipo de Gasto</label>
+                        <select id="tx-type" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                            <option value="À vista">À vista</option>
+                            <option value="Parcelado">Parcelado</option>
+                            <option value="Fixo">Fixo</option>
+                            <option value="Variável">Variável</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Parcela Atual (opcional)</label>
+                        <input type="number" min="1" id="tx-inst-cur" placeholder="Ex: 2" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Total de Parcelas (opcional)</label>
+                        <input type="number" min="1" id="tx-inst-tot" placeholder="Ex: 10" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Observações / Tags</label>
+                    <input type="text" id="tx-notes" placeholder="Ex: viagem, reembolsável, aniversário..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-transaction')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-surface-800">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: MANAGE CATEGORIES -->
+    <div id="modal-categories" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-lg">Gerenciar Categorias</h3>
+                <button onclick="closeModal('modal-categories')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <form onsubmit="addNewCategory(event)" class="flex gap-2">
+                    <input type="text" id="new-cat-name" required placeholder="Nova categoria (ex: Pets)" class="flex-1 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                    <input type="color" id="new-cat-color" value="#6366f1" class="w-10 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent cursor-pointer">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">Add</button>
+                </form>
+                <div id="categories-list" class="max-h-72 overflow-y-auto space-y-2 pr-1">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: GEMINI API KEY -->
+    <div id="modal-apikey" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-lg">Configurar Chave da IA</h3>
+                <button onclick="closeModal('modal-apikey')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveApiKey(event)" class="p-6 space-y-4">
+                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Para usar a leitura visual de PDF fora deste chat, cole abaixo a sua chave gratuita do <strong>Google AI Studio</strong>. Ela fica salva apenas no seu navegador.
+                </p>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Gemini API Key</label>
+                    <input type="password" id="gemini-api-key-input" placeholder="AIza..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-apikey')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-surface-800">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Salvar Chave</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- APPLICATION JAVASCRIPT -->
+    <script>
+        // Configure PDF.js worker
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        const STORAGE_KEY = 'faturaflow_state_v1';
+
+        const DEFAULT_CATEGORIES = [
+            { name: 'Alimentação', color: '#f97316' },
+            { name: 'Transporte', color: '#3b82f6' },
+            { name: 'Assinaturas', color: '#a855f7' },
+            { name: 'Compras', color: '#ec4899' },
+            { name: 'Saúde', color: '#10b981' },
+            { name: 'Lazer', color: '#eab308' },
+            { name: 'Educação', color: '#06b6d4' },
+            { name: 'Moradia', color: '#64748b' },
+            { name: 'Viagem', color: '#14b8a6' },
+            { name: 'Outros', color: '#6366f1' },
+        ];
+
+        const MONTH_NAMES = {
+            '01': 'Janeiro', '02': 'Fevereiro', '03': 'Março', '04': 'Abril',
+            '05': 'Maio', '06': 'Junho', '07': 'Julho', '08': 'Agosto',
+            '09': 'Setembro', '10': 'Outubro', '11': 'Novembro', '12': 'Dezembro'
+        };
+
+        // App State
+        let state = {
+            theme: 'dark',
+            categories: [...DEFAULT_CATEGORIES],
+            invoices: {} // key: "YYYY-MM", value: { key, month, year, transactions: [] }
+        };
+
+        let currentView = 'dashboard';
+        let currentMonthKey = null;
+        let pendingImportTransactions = [];
+        let pendingDetectedMonth = null;
+        let pendingDeclaredTotal = null;
+        let pendingRawText = '';
+        let pendingPageCount = 0;
+        let sortConfig = { key: 'amount', dir: 'desc' };
+
+        let chartInstances = {
+            evolution: null,
+            overallCategories: null,
+            projection: null,
+            monthCategories: null
+        };
+
+        // --- Storage & Initialization ---
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = {
+                        theme: parsed.theme || 'dark',
+                        categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES],
+                        invoices: parsed.invoices || {}
+                    };
+                }
+            } catch (e) {
+                console.error('Erro ao carregar localStorage:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('Erro ao salvar localStorage:', e);
+            }
+        }
+
+        function applyTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            const label = document.getElementById('theme-label');
+            if (state.theme === 'dark') {
+                html.classList.add('dark');
+                if (icon) icon.setAttribute('data-lucide', 'sun');
+                if (label) label.textContent = 'Modo Claro';
+            } else {
+                html.classList.remove('dark');
+                if (icon) icon.setAttribute('data-lucide', 'moon');
+                if (label) label.textContent = 'Modo Escuro';
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            saveState();
+            applyTheme();
+            if (currentView === 'dashboard') renderDashboard();
+            else if (currentView === 'month' && currentMonthKey) renderMonthView(currentMonthKey);
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar || !backdrop) return;
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+
+        // --- Modal Helpers ---
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function openCategoriesModal() {
+            renderCategoriesModal();
+            openModal('modal-categories');
+        }
+
+        function openApiKeyModal() {
+            const input = document.getElementById('gemini-api-key-input');
+            if (input) input.value = localStorage.getItem('faturaflow_gemini_key') || '';
+            openModal('modal-apikey');
+        }
+
+        function saveApiKey(event) {
+            event.preventDefault();
+            const val = (document.getElementById('gemini-api-key-input').value || '').trim();
+            if (val) {
+                localStorage.setItem('faturaflow_gemini_key', val);
+                showToast('Chave da IA salva neste navegador!', 'success');
+            } else {
+                localStorage.removeItem('faturaflow_gemini_key');
+                showToast('Chave da IA removida.', 'info');
+            }
+            closeModal('modal-apikey');
+        }
+
+        function renderCategoriesModal() {
+            const list = document.getElementById('categories-list');
+            if (!list) return;
+            list.innerHTML = state.categories.map((cat, idx) => `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+                        <span class="text-sm font-medium">${cat.name}</span>
+                    </div>
+                    ${cat.name === 'Outros'
+                        ? '<span class="text-[11px] text-slate-400">Padrão</span>'
+                        : `<button type="button" onclick="deleteCategory(${idx})" class="text-rose-500 hover:bg-rose-500/10 p-1 rounded-lg text-xs" title="Excluir">?</button>`
+                    }
+                </div>
+            `).join('');
+        }
+
+        function addNewCategory(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('new-cat-name');
+            const colorInput = document.getElementById('new-cat-color');
+            const name = (nameInput.value || '').trim();
+            const color = colorInput.value || '#6366f1';
+
+            if (!name) return;
+            if (state.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                showToast('Essa categoria já existe.', 'error');
+                return;
+            }
+
+            state.categories.push({ name, color });
+            saveState();
+            nameInput.value = '';
+            renderCategoriesModal();
+            if (currentView === 'dashboard') renderDashboard();
+            else if (currentView === 'month' && currentMonthKey) renderMonthView(currentMonthKey);
+            showToast(`Categoria "${name}" adicionada!`, 'success');
+        }
+
+        function deleteCategory(idx) {
+            const cat = state.categories[idx];
+            if (!cat || cat.name === 'Outros') return;
+
+            // Reassign transactions using this category to 'Outros'
+            Object.values(state.invoices).forEach(inv => {
+                inv.transactions.forEach(t => {
+                    if (t.category === cat.name) t.category = 'Outros';
+                });
+            });
+
+            state.categories.splice(idx, 1);
+            saveState();
+            renderCategoriesModal();
+            if (currentView === 'dashboard') renderDashboard();
+            else if (currentView === 'month' && currentMonthKey) renderMonthView(currentMonthKey);
+            showToast(`Categoria "${cat.name}" removida.`, 'info');
+        }
+
+        function renderOverallCategoryLegend(catTotals, grandTotal) {
+            const legend = document.getElementById('overall-category-legend');
+            if (!legend) return;
+
+            const entries = Object.entries(catTotals)
+                .filter(([, val]) => val > 0)
+                .sort((a, b) => b[1] - a[1]);
+
+            if (entries.length === 0) {
+                legend.innerHTML = '<p class="text-slate-400 text-center py-2">Sem gastos categorizados.</p>';
+                return;
+            }
+
+            legend.innerHTML = entries.map(([name, val]) => {
+                const pct = grandTotal > 0 ? ((val / grandTotal) * 100).toFixed(1) : '0.0';
+                const color = getCategoryColor(name);
+                return `
+                    <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-surface-850/60 transition-colors">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                            <span class="truncate font-medium">${name}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 whitespace-nowrap">
+                            <span class="font-semibold">${formatBRL(val)}</span>
+                            <span class="text-[11px] text-slate-400 w-10 text-right">${pct}%</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openImportModal() {
+            resetImportModal();
+            openModal('modal-import');
+        }
+
+        function switchImportTab(tab) {
+            const pdfTab = document.getElementById('import-tab-pdf');
+            const textTab = document.getElementById('import-tab-text');
+            const pdfBtn = document.getElementById('tab-btn-pdf');
+            const textBtn = document.getElementById('tab-btn-text');
+
+            const activeCls = 'px-4 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-surface-800 shadow-sm text-indigo-500';
+            const inactiveCls = 'px-4 py-1.5 rounded-lg text-sm font-medium text-slate-500';
+
+            pdfTab.classList.add('hidden');
+            textTab.classList.add('hidden');
+            pdfBtn.className = inactiveCls;
+            textBtn.className = inactiveCls;
+
+            if (tab === 'pdf') {
+                pdfTab.classList.remove('hidden');
+                pdfBtn.className = activeCls;
+            } else {
+                textTab.classList.remove('hidden');
+                textBtn.className = activeCls;
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function handlePDFUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (file) processPDFFile(file);
+        }
+
+        // --- Formatters & Utilities ---
+        function formatBRL(value) {
+            return (Number(value) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function formatDateBR(isoDate) {
+            if (!isoDate || !isoDate.includes('-')) return isoDate || '-';
+            const [y, m, d] = isoDate.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function getCategoryColor(name) {
+            const found = state.categories.find(c => c.name === name);
+            return found ? found.color : '#6366f1';
+        }
+
+        function autoCategorize(desc) {
+            const d = (desc || '').toLowerCase();
+            if (/ifood|rappi|uber eats|restaurante|padaria|lanchonete|mercado|supermercado|carrefour|pao de acucar|extra|assai|atacadao|cafe|starbucks|mcdonald|burger/i.test(d)) return 'Alimentação';
+            if (/uber|99|99app|cabify|posto|shell|ipiranga|br mania|estacionamento|sem parar|veloe|pedagio|metro|passagem/i.test(d)) return 'Transporte';
+            if (/netflix|spotify|amazon prime|disney|hbo|max|globoplay|youtube|apple\.com|icloud|google|openai|chatgpt|assinatura|claro|vivo|tim/i.test(d)) return 'Assinaturas';
+            if (/farmacia|drogasil|droga raia|pacheco|hospital|clinica|consulta|exame|medico|dentista|unimed|saude|academia|smart fit/i.test(d)) return 'Saúde';
+            if (/cinema|ingresso|sympla|teatro|bar|pub|show|jogo|steam|playstation|xbox|nintendo|lazer/i.test(d)) return 'Lazer';
+            if (/curso|udemy|alura|faculdade|escola|livro|amazon|saraiva|educacao/i.test(d)) return 'Educação';
+            if (/airbnb|booking|hotel|latam|gol|azul|decolar|viagem/i.test(d)) return 'Viagem';
+            if (/aluguel|condominio|luz|energia|agua|gas|internet|leroy|telhanorte|casa|eletro/i.test(d)) return 'Moradia';
+            if (/mercado livre|shopee|shein|magazine|magalu|casas bahia|americanas|renner|riachuelo|zara|nike|adidas|loja/i.test(d)) return 'Compras';
+            return 'Outros';
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : type === 'success'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-800 text-white dark:bg-white dark:text-slate-900';
+            toast.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-sm font-medium pointer-events-auto fade-in flex items-center gap-2`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3500);
+        }
+
+        // --- Navigation & Sidebar ---
+        function navigateTo(view, monthKey = null) {
+            currentView = view;
+            const dash = document.getElementById('view-dashboard');
+            const month = document.getElementById('view-month');
+            if (view === 'dashboard') {
+                dash.classList.remove('hidden');
+                month.classList.add('hidden');
+                currentMonthKey = null;
+                renderDashboard();
+            } else if (view === 'month' && monthKey && state.invoices[monthKey]) {
+                dash.classList.add('hidden');
+                month.classList.remove('hidden');
+                currentMonthKey = monthKey;
+                renderMonthView(monthKey);
+            }
+            renderSidebar();
+            // Close mobile sidebar if open
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function renderSidebar() {
+            const list = document.getElementById('sidebar-months-list');
+            const countEl = document.getElementById('sidebar-month-count');
+            const dashBtn = document.getElementById('nav-dashboard');
+            const keys = Object.keys(state.invoices).sort().reverse();
+
+            if (countEl) countEl.textContent = keys.length;
+            if (dashBtn) {
+                dashBtn.className = currentView === 'dashboard'
+                    ? 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-indigo-500/10 text-indigo-500 transition-colors'
+                    : 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors';
+            }
+
+            if (!list) return;
+            if (keys.length === 0) {
+                list.innerHTML = '<p class="px-3 py-2 text-xs text-slate-400">Nenhuma fatura ainda.</p>';
+                return;
+            }
+
+            list.innerHTML = keys.map(key => {
+                const inv = state.invoices[key];
+                const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
+                const active = currentView === 'month' && currentMonthKey === key;
+                return `
+                    <button onclick="navigateTo('month', '${key}')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-colors ${active ? 'bg-indigo-500/10 text-indigo-500 font-semibold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 font-medium'}">
+                        <span class="truncate">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}</span>
+                        <span class="text-xs opacity-80">${formatBRL(total)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function resetImportModal() {
+            document.getElementById('import-step-1').classList.remove('hidden');
+            document.getElementById('import-step-2').classList.add('hidden');
+            document.getElementById('pdf-loading').classList.add('hidden');
+            document.getElementById('pdf-file-input').value = '';
+            document.getElementById('auto-detected-badge').classList.add('hidden');
+            document.getElementById('reconciliation-card').classList.add('hidden');
+            const expInput = document.getElementById('review-expected-total');
+            if (expInput) expInput.value = '';
+            pendingImportTransactions = [];
+            pendingDetectedMonth = null;
+            pendingDeclaredTotal = null;
+            pendingRawText = '';
+            pendingPageCount = 0;
+            const pagesInfo = document.getElementById('review-pages-info');
+            if (pagesInfo) pagesInfo.textContent = '';
+        }
+
+        async function processPDFFile(file) {
+            const loader = document.getElementById('pdf-loading');
+            const loaderText = document.getElementById('pdf-loading-text');
+            const progressBar = document.getElementById('pdf-progress-bar');
+            loader.classList.remove('hidden');
+            if (progressBar) progressBar.style.width = '5%';
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                pendingPageCount = pdf.numPages;
+
+                const allTransactions = [];
+                let detectedRef = null;
+                let declaredTotal = null;
+                let debugSummary = [];
+
+                const apiKey = localStorage.getItem('faturaflow_gemini_key') || ""; // Canvas provides the key automatically at runtime if empty
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    if (loaderText) loaderText.textContent = `Analisando visualmente página ${i} de ${pdf.numPages}...`;
+                    if (progressBar) progressBar.style.width = `${Math.round(((i - 1) / pdf.numPages) * 100)}%`;
+
+                    // 1. Render PDF page to Canvas (Visual reading)
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 1.6 });
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    // Convert canvas to base64 JPEG
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    const base64ImageData = dataUrl.split(',')[1];
+
+                    // 2. Ask Gemini Vision to read the page visually (respecting 2-column layout)
+                    const prompt = `Você está lendo a página ${i} de uma fatura de cartão de crédito brasileira.
+ATENÇÃO: A fatura está em formato de 2 colunas por página. Leia VISUALMENTE cada coluna separadamente (primeiro toda a coluna esquerda de cima para baixo, depois toda a coluna direita de cima para baixo).
+
+PADRÃO EXATO DE CADA GASTO NESTA FATURA:
+- Linha 1: Data no formato dd/mm, seguida pelo nome do estabelecimento, seguida pelo valor (termina com 2 casas após a vírgula, ex: 123,45 ou 1.234,56).
+- Linha 2 (logo abaixo): Informação de categoria e local do estabelecimento (ex: "RESTAURANTE • SAO PAULO" ou "SUPERMERCADO - CAMPINAS").
+
+Regras obrigatórias:
+1. Extraia APENAS os lançamentos/compras que serão pagos nesta fatura do mês vigente (incluindo compras à vista, parceladas com parcela atual/total, tarifas e estornos/créditos com valor negativo).
+2. Para cada gasto, capture também a categoria informada na linha 2 (em bankCategory) e o local informado na linha 2 (em location).
+3. IGNORE seções de "Próxima fatura", "Faturas futuras", "Parcelamentos futuros", "Limite disponível" ou "Pagamento recebido".
+4. Se houver a data de vencimento ou mês de referência da fatura nesta página, retorne em referenceMonth (MM) e referenceYear (YYYY).
+5. Se houver o "Total da fatura" ou "Total a pagar" nesta página, retorne o número em declaredTotal.
+6. ATENÇÃO À DATA (FORMATO BRASILEIRO): A data está SEMPRE no formato DD/MM (DIA primeiro, MÊS depois). Nunca inverta dia e mês! Retorne day (2 dígitos, 01-31) e month (2 dígitos, 01-12) separadamente.`;
+
+                    const payload = {
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: prompt },
+                                {
+                                    inlineData: {
+                                        mimeType: 'image/jpeg',
+                                        data: base64ImageData
+                                    }
+                                }
+                            ]
+                        }],
+                        generationConfig: {
+                            responseMimeType: 'application/json',
+                            responseSchema: {
+                                type: 'OBJECT',
+                                properties: {
+                                    referenceMonth: { type: 'STRING', nullable: true },
+                                    referenceYear: { type: 'STRING', nullable: true },
+                                    declaredTotal: { type: 'NUMBER', nullable: true },
+                                    transactions: {
+                                        type: 'ARRAY',
+                                        items: {
+                                            type: 'OBJECT',
+                                            properties: {
+                                                day: { type: 'STRING' },
+                                                month: { type: 'STRING' },
+                                                description: { type: 'STRING' },
+                                                amount: { type: 'NUMBER' },
+                                                bankCategory: { type: 'STRING', nullable: true },
+                                                location: { type: 'STRING', nullable: true },
+                                                installmentCurrent: { type: 'INTEGER', nullable: true },
+                                                installmentTotal: { type: 'INTEGER', nullable: true }
+                                            },
+                                            required: ['day', 'month', 'description', 'amount']
+                                        }
+                                    }
+                                },
+                                required: ['transactions']
+                            }
+                        }
+                    };
+
+                    // Retry with exponential backoff
+                    let responseData = null;
+                    for (let attempt = 0; attempt < 3; attempt++) {
+                        try {
+                            const res = await fetch(apiUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            });
+                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                            responseData = await res.json();
+                            break;
+                        } catch (e) {
+                            if (attempt < 2) {
+                                await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+                            } else {
+                                throw e;
+                            }
+                        }
+                    }
+
+                    const jsonText = responseData?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!jsonText) continue;
+
+                    const parsed = JSON.parse(jsonText);
+                    if (!detectedRef && parsed.referenceMonth && parsed.referenceYear) {
+                        detectedRef = {
+                            month: String(parsed.referenceMonth).padStart(2, '0'),
+                            year: String(parsed.referenceYear)
+                        };
+                    }
+                    if (declaredTotal === null && parsed.declaredTotal && parsed.declaredTotal > 0) {
+                        declaredTotal = Number(parsed.declaredTotal);
+                    }
+
+                    const pageTxs = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+                    debugSummary.push(`--- PAGINA ${i} (${pageTxs.length} itens lidos visualmente) ---`);
+
+                    pageTxs.forEach(t => {
+                        const amount = Number(t.amount);
+                        if (isNaN(amount) || amount === 0) return;
+                        const desc = (t.description || '').trim();
+                        if (!desc) return;
+
+                        const txDay = String(t.day || '01').replace(/\D/g, '').padStart(2, '0');
+                        const txMonth = String(t.month || (detectedRef ? detectedRef.month : '01')).replace(/\D/g, '').padStart(2, '0');
+                        const refYearNum = detectedRef && detectedRef.year ? parseInt(detectedRef.year, 10) : 2026;
+                        const refMonthNum = detectedRef && detectedRef.month ? parseInt(detectedRef.month, 10) : (new Date().getMonth() + 1);
+                        const txMonthNum = parseInt(txMonth, 10);
+                        // Se a compra foi feita em um mês maior que o da fatura (ex: dez na fatura de nov), pertence ao ano anterior
+                        const txYear = (txMonthNum > refMonthNum) ? String(refYearNum - 1) : String(refYearNum);
+                        const normalizedDate = `${txYear}-${txMonth}-${txDay}`;
+
+                        const instCur = t.installmentCurrent ? parseInt(t.installmentCurrent, 10) : null;
+                        const instTot = t.installmentTotal ? parseInt(t.installmentTotal, 10) : null;
+                        const isParcelado = instCur && instTot && instTot >= 2;
+                        const type = amount < 0 ? 'Crédito' : (isParcelado ? 'Parcelado' : 'À vista');
+
+                        const bankCat = (t.bankCategory || '').trim();
+                        const location = (t.location || '').trim();
+                        const autoCat = autoCategorize(`${desc} ${bankCat}`);
+                        const notesParts = [];
+                        if (bankCat) notesParts.push(bankCat);
+                        if (location) notesParts.push(location);
+
+                        allTransactions.push({
+                            id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                            date: normalizedDate,
+                            description: desc,
+                            amount,
+                            category: autoCat,
+                            type,
+                            installmentCurrent: isParcelado ? instCur : null,
+                            installmentTotal: isParcelado ? instTot : null,
+                            notes: notesParts.join(' • ')
+                        });
+                        debugSummary.push(`${normalizedDate} | ${desc} | ${formatBRL(amount)}${notesParts.length ? ' [' + notesParts.join(' • ') + ']' : ''}`);
+                    });
+                }
+
+                if (progressBar) progressBar.style.width = '100%';
+                pendingRawText = debugSummary.join('\n');
+                pendingDetectedMonth = detectedRef;
+                pendingDeclaredTotal = declaredTotal;
+
+                loader.classList.add('hidden');
+                if (allTransactions.length === 0) {
+                    showToast('Não encontramos lançamentos nas imagens do PDF. Tente colar o texto.', 'error');
+                    switchImportTab('text');
+                    return;
+                }
+                showImportReview(allTransactions);
+            } catch (err) {
+                console.error(err);
+                loader.classList.add('hidden');
+                showToast('Erro na leitura visual do PDF. Verifique sua conexão ou tente colar o texto.', 'error');
+            }
+        }
+
+        function parseManualText() {
+            const text = document.getElementById('raw-text-input').value;
+            if (!text.trim()) {
+                showToast('Cole algum texto antes de analisar.', 'error');
+                return;
+            }
+            pendingRawText = text;
+            pendingDetectedMonth = detectStatementMonthYear(text);
+            pendingDeclaredTotal = detectDeclaredTotal(text);
+            const txs = parseInvoiceText(text, pendingDetectedMonth);
+            if (txs.length === 0) {
+                showToast('Nenhuma linha de transação reconhecida.', 'error');
+                return;
+            }
+            showImportReview(txs);
+        }
+
+        function detectStatementMonthYear(text) {
+            const fullMonthMap = {
+                'janeiro': '01', 'jan': '01',
+                'fevereiro': '02', 'fev': '02', 'feb': '02',
+                'março': '03', 'marco': '03', 'mar': '03',
+                'abril': '04', 'abr': '04', 'apr': '04',
+                'maio': '05', 'mai': '05', 'may': '05',
+                'junho': '06', 'jun': '06',
+                'julho': '07', 'jul': '07',
+                'agosto': '08', 'ago': '08', 'aug': '08',
+                'setembro': '09', 'set': '09', 'sep': '09',
+                'outubro': '10', 'out': '10', 'oct': '10',
+                'novembro': '11', 'nov': '11',
+                'dezembro': '12', 'dez': '12', 'dec': '12'
+            };
+            const nowYear = String(new Date().getFullYear());
+
+            // 1. vencimento: 15/12/2026 or 15-12-2026
+            let m = text.match(/vencimento[:\s]+(\d{2})[/\-.](\d{2})[/\-.](\d{4})/i);
+            if (m) return { month: m[2], year: m[3] };
+
+            // 2. vence em 15 de dez 2026 / vence em 10/11
+            m = text.match(/vence\s+em[:\s]+\d{1,2}\s*(?:de)?\s*(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\s*(?:de|\/)?\s*(\d{2,4})?/i);
+            if (m) {
+                const mo = fullMonthMap[m[1].toLowerCase().slice(0, 3)];
+                let yr = m[2] ? m[2] : nowYear;
+                if (yr.length === 2) yr = '20' + yr;
+                if (mo) return { month: mo, year: yr };
+            }
+
+            // 3. fatura de dezembro/2026 or fatura dezembro 2026
+            m = text.match(/fatura\s+(?:de)?\s*(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)[/\s]+(\d{4})/i);
+            if (m) {
+                const mo = fullMonthMap[m[1].toLowerCase()];
+                if (mo) return { month: mo, year: m[2] };
+            }
+
+            // 4. referência: 12/2026
+            m = text.match(/refer[eê]ncia[:\s]+(\d{2})[/\-](\d{4})/i);
+            if (m) return { month: m[1], year: m[2] };
+
+            return null;
+        }
+
+        function detectDeclaredTotal(text) {
+            const patterns = [
+                /total\s+da\s+fatura[^\d]{0,20}(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/i,
+                /total\s+a\s+pagar[^\d]{0,20}(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/i,
+                /valor\s+total[^\d]{0,20}(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/i
+            ];
+            for (const p of patterns) {
+                const m = text.match(p);
+                if (m) {
+                    const val = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
+                    if (!isNaN(val) && val > 0) return val;
+                }
+            }
+            return null;
+        }
+
+        function parseBRLValue(str) {
+            if (!str) return null;
+            const isCredit = /^-|\s*-\s*$|CR\b|\bC$/i.test(str.trim());
+            const numMatch = str.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/);
+            if (!numMatch) return null;
+            const val = parseFloat(numMatch[1].replace(/\./g, '').replace(',', '.'));
+            if (isNaN(val)) return null;
+            return isCredit ? -Math.abs(val) : Math.abs(val);
+        }
+
+        function parseInvoiceText(text, detectedRef = null) {
+            const lines = text.split('\n').map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean);
+            const results = [];
+            const defaultYear = detectedRef ? detectedRef.year : String(new Date().getFullYear());
+
+            const monthMap = {
+                'jan': '01', 'fev': '02', 'feb': '02', 'mar': '03', 'abr': '04', 'apr': '04',
+                'mai': '05', 'may': '05', 'jun': '06', 'jul': '07', 'ago': '08', 'aug': '08',
+                'set': '09', 'sep': '09', 'out': '10', 'oct': '10', 'nov': '11', 'dez': '12', 'dec': '12'
+            };
+
+            // More permissive date regex: allows DD/MM, DD/MM/YY, DD/MM/YYYY, DD.MM, DD MMM
+            const dateRegex = /(?:^|\s)(\d{2})[\/\.\s]((?:0[1-9]|1[0-2])|jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)(?:[\/\.\s](\d{2,4}))?(?=\s)/i;
+            // Permissive amount regex: allows trailing short tokens (CR, C, D, BRL, *)
+            const amountEndRegex = /(-?\s*(?:R\$\s*)?(?:\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})\s*(?:CR|C|D|-)?)(?:\s+(?:BRL|USD|\*|\+))?\s*$/i;
+            const amountOnlyLineRegex = /^(-?\s*(?:R\$\s*)?(?:\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})\s*(?:CR|C|D|-)?)$/i;
+            const instRegex = /(?:PARC(?:ELA)?\s*)?\b(\d{1,2})\/(\d{1,2})\b/i;
+
+            // Only skip clearly standalone future-invoice section headers
+            const futureSectionStartRegex = /^(?:pr[oó]xima\s+fatura|faturas?\s+futuras?|parcelamentos?\s+futuros?|compras?\s+parceladas?\s+futuras?|lan[cç]amentos?\s+futuros?|valor\s+para\s+pr[oó]ximas?|saldo\s+devedor\s+futuro|total\s+para\s+os\s+pr[oó]ximos?\s+meses)/i;
+            const currentSectionResumeRegex = /(?:lan[cç]amentos?\s+nesta\s+fatura|detalhamento\s+da\s+fatura|compras?\s+nacionais|compras?\s+internacionais|despesas?\s+do\s+cart[aã]o|cart[aã]o\s+(?:final\s+)?\d{4})/i;
+            // Only skip exact summary/payment lines so real merchants containing "total" are kept
+            const skipLineRegex = /^(?:total\s+da\s+fatura|total\s+a\s+pagar|valor\s+total|pagamento\s+recebido|pagamento\s+efetuado|pagamento\s+em|saldo\s+anterior|limite\s+dispon|limite\s+total|resumo\s+da\s+fatura|vencimento\b|emiss[aã]o\b)/i;
+            let inFutureSection = false;
+
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i];
+                if (line.length < 4) continue;
+
+                // Reset future-section skip on every new page so no subsequent page is skipped
+                if (/^---\s*PAGINA\s+\d+\s*---$/i.test(line)) {
+                    inFutureSection = false;
+                    continue;
+                }
+
+                // Toggle future section skip only when it's a standalone header line
+                if (futureSectionStartRegex.test(line) && !dateRegex.test(line)) {
+                    inFutureSection = true;
+                    continue;
+                }
+                if (inFutureSection && currentSectionResumeRegex.test(line)) {
+                    inFutureSection = false;
+                    continue;
+                }
+                if (inFutureSection) continue;
+
+                if (skipLineRegex.test(line)) continue;
+
+                const dMatch = line.match(dateRegex);
+                if (!dMatch) continue;
+
+                const dateStartIdx = dMatch.index;
+                const dateEndIdx = dMatch.index + dMatch[0].length;
+                let aMatch = line.match(amountEndRegex);
+                let restOfLine = '';
+                let rawAmountStr = '';
+
+                if (aMatch && aMatch.index >= dateEndIdx) {
+                    rawAmountStr = aMatch[1];
+                    const prefix = line.slice(0, dateStartIdx).trim();
+                    const middle = line.slice(dateEndIdx, aMatch.index).trim();
+                    restOfLine = [prefix, middle].filter(Boolean).join(' ');
+                } else if (i + 1 < lines.length && amountOnlyLineRegex.test(lines[i + 1])) {
+                    rawAmountStr = lines[i + 1];
+                    restOfLine = line.slice(dateEndIdx).trim();
+                    i++;
+                } else if (i + 2 < lines.length && !dateRegex.test(lines[i + 1]) && amountOnlyLineRegex.test(lines[i + 2])) {
+                    rawAmountStr = lines[i + 2];
+                    restOfLine = (line.slice(dateEndIdx) + ' ' + lines[i + 1]).trim();
+                    i += 2;
+                } else {
+                    continue;
+                }
+
+                const day = dMatch[1];
+                const rawM = dMatch[2].toLowerCase();
+                const month = monthMap[rawM] || rawM.padStart(2, '0');
+                let year = dMatch[3] ? dMatch[3] : defaultYear;
+                if (year.length === 2) year = '20' + year;
+
+                const amount = parseBRLValue(rawAmountStr);
+                if (amount === null || amount === 0) continue;
+
+                let desc = restOfLine.replace(/[-–—]+$/, '').trim();
+                if (!desc || desc.length < 2) continue;
+
+                // Ignore payment-received lines even when they start with a date
+                if (/pagamento\s+(?:recebido|efetuado|fatura|via\s+pix|em\s+debito)/i.test(desc)) continue;
+
+                let instCur = null, instTot = null, type = amount < 0 ? 'Crédito' : 'À vista';
+                const iMatch = desc.match(instRegex);
+                if (iMatch) {
+                    const c = parseInt(iMatch[1]), t = parseInt(iMatch[2]);
+                    if (c >= 1 && t >= 2 && c <= t && t <= 48) {
+                        instCur = c;
+                        instTot = t;
+                        type = 'Parcelado';
+                    }
+                }
+
+                // Captura a linha seguinte se ela for a informação de categoria e local (sem data e sem valor monetário)
+                let bankMeta = '';
+                if (
+                    i + 1 < lines.length &&
+                    !dateRegex.test(lines[i + 1]) &&
+                    !amountEndRegex.test(lines[i + 1]) &&
+                    !skipLineRegex.test(lines[i + 1]) &&
+                    !futureSectionStartRegex.test(lines[i + 1]) &&
+                    !/^---\s*PAGINA\s+\d+\s*---$/i.test(lines[i + 1])
+                ) {
+                    bankMeta = lines[i + 1].trim();
+                    i++;
+                }
+
+                results.push({
+                    id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                    date: `${year}-${month}-${day}`,
+                    description: desc,
+                    amount,
+                    category: autoCategorize(`${desc} ${bankMeta}`),
+                    type,
+                    installmentCurrent: instCur,
+                    installmentTotal: instTot,
+                    notes: bankMeta
+                });
+            }
+
+            return results;
+        }
+
+        function showImportReview(txs) {
+            pendingImportTransactions = txs;
+            document.getElementById('import-step-1').classList.add('hidden');
+            document.getElementById('import-step-2').classList.remove('hidden');
+
+            const badge = document.getElementById('auto-detected-badge');
+            if (pendingDetectedMonth) {
+                document.getElementById('review-month').value = pendingDetectedMonth.month;
+                document.getElementById('review-year').value = pendingDetectedMonth.year;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+                if (txs[0] && txs[0].date) {
+                    const [y, m] = txs[0].date.split('-');
+                    document.getElementById('review-month').value = m;
+                    document.getElementById('review-year').value = y;
+                }
+            }
+            const debugEl = document.getElementById('debug-raw-text');
+            if (debugEl) debugEl.textContent = pendingRawText || '(Nenhum texto bruto disponível)';
+            const expInput = document.getElementById('review-expected-total');
+            if (expInput) expInput.value = pendingDeclaredTotal !== null ? pendingDeclaredTotal.toFixed(2) : '';
+            renderReviewTable();
+            lucide.createIcons();
+        }
+
+        function onExpectedTotalInput() {
+            const val = parseFloat(document.getElementById('review-expected-total').value);
+            pendingDeclaredTotal = (!isNaN(val) && val > 0) ? val : null;
+            renderReviewTable();
+        }
+
+        function adjustRemainingDifference() {
+            if (pendingDeclaredTotal === null) return;
+            const total = pendingImportTransactions.reduce((s, t) => s + t.amount, 0);
+            const diff = Number((pendingDeclaredTotal - total).toFixed(2));
+            if (Math.abs(diff) < 0.01) return;
+
+            const month = document.getElementById('review-month').value;
+            const year = String(document.getElementById('review-year').value || new Date().getFullYear());
+
+            pendingImportTransactions.push({
+                id: 'tx_adj_' + Date.now(),
+                date: `${year}-${month}-01`,
+                description: diff > 0 ? 'Ajuste / Diferença não lida no PDF' : 'Ajuste de crédito / desconto',
+                amount: diff,
+                category: 'Outros',
+                type: diff < 0 ? 'Crédito' : 'À vista',
+                installmentCurrent: null,
+                installmentTotal: null,
+                notes: 'Adicionado automaticamente para fechar o valor total da fatura.'
+            });
+            renderReviewTable();
+            showToast(`Diferença de ${formatBRL(diff)} adicionada!`, 'success');
+        }
+
+        function renderReviewTable() {
+            const total = pendingImportTransactions.reduce((s, t) => s + t.amount, 0);
+            document.getElementById('review-count').textContent = pendingImportTransactions.length;
+            const pagesInfo = document.getElementById('review-pages-info');
+            if (pagesInfo) {
+                pagesInfo.textContent = pendingPageCount > 0 ? `(${pendingPageCount} ${pendingPageCount === 1 ? 'página lida' : 'páginas lidas'})` : '';
+            }
+            document.getElementById('review-total').textContent = formatBRL(total);
+
+            // Update Reconciliation Card
+            const recCard = document.getElementById('reconciliation-card');
+            const recText = document.getElementById('reconciliation-text');
+            const recDiff = document.getElementById('reconciliation-diff');
+            const recIcon = document.getElementById('reconciliation-icon');
+            const btnAdjust = document.getElementById('btn-adjust-diff');
+
+            if (pendingDeclaredTotal !== null) {
+                const diff = pendingDeclaredTotal - total;
+                const matches = Math.abs(diff) < 0.05;
+                recCard.classList.remove('hidden');
+                if (matches) {
+                    recCard.className = 'p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+                    recIcon.setAttribute('data-lucide', 'check-circle-2');
+                    recText.textContent = `Total extraído: ${formatBRL(total)} vs. Total da fatura: ${formatBRL(pendingDeclaredTotal)}`;
+                    recDiff.textContent = 'Valores conferem!';
+                    if (btnAdjust) btnAdjust.classList.add('hidden');
+                } else {
+                    recCard.className = 'p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+                    recIcon.setAttribute('data-lucide', 'alert-triangle');
+                    recText.textContent = `Total extraído: ${formatBRL(total)} vs. Total da fatura: ${formatBRL(pendingDeclaredTotal)}`;
+                    recDiff.textContent = `Diferença: ${formatBRL(Math.abs(diff))}`;
+                    if (btnAdjust) btnAdjust.classList.remove('hidden');
+                }
+                lucide.createIcons();
+            } else {
+                recCard.classList.add('hidden');
+                if (btnAdjust) btnAdjust.classList.add('hidden');
+            }
+
+            const tbody = document.getElementById('review-table-body');
+            tbody.innerHTML = pendingImportTransactions.map((t, idx) => `
+                <tr>
+                    <td class="py-1 px-2.5 whitespace-nowrap">${formatDateBR(t.date)}</td>
+                    <td class="py-1 px-2.5 truncate max-w-[180px]" title="${t.description}">${t.description}</td>
+                    <td class="py-1 px-2.5">
+                        <select onchange="pendingImportTransactions[${idx}].category = this.value" class="px-1.5 py-0.5 rounded-md bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 text-[11px]">
+                            ${state.categories.map(c => `<option value="${c.name}" ${c.name === t.category ? 'selected' : ''}>${c.name}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td class="py-1 px-2.5 text-right font-semibold whitespace-nowrap ${t.amount < 0 ? 'text-emerald-500' : ''}">${formatBRL(t.amount)}</td>
+                    <td class="py-1 px-1.5 text-center">
+                        <button onclick="pendingImportTransactions.splice(${idx}, 1); renderReviewTable();" class="text-rose-500 hover:bg-rose-500/10 p-0.5 rounded">?</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function confirmSaveImportedInvoice() {
+            if (pendingImportTransactions.length === 0) {
+                showToast('Nenhum lançamento para salvar.', 'error');
+                return;
+            }
+            const month = document.getElementById('review-month').value;
+            const year = String(document.getElementById('review-year').value || '2026');
+            const key = `${year}-${month}`;
+
+            state.invoices[key] = {
+                key,
+                month,
+                year,
+                transactions: pendingImportTransactions.map(t => ({ ...t }))
+            };
+            saveState();
+            closeModal('modal-import');
+            showToast(`Fatura de ${MONTH_NAMES[month] || month}/${year} salva com sucesso!`, 'success');
+            navigateTo('month', key);
+        }
+
+        function loadSampleInvoice() {
+            const sampleMonths = [
+                {
+                    key: '2026-10',
+                    month: '10',
+                    year: '2026',
+                    transactions: [
+                        { id: 's1', date: '2026-10-02', description: 'IFOOD *RESTAURANTE', amount: 89.90, category: 'Alimentação', type: 'À vista', installmentCurrent: null, installmentTotal: null, notes: 'São Paulo' },
+                        { id: 's2', date: '2026-10-05', description: 'UBER *TRIP', amount: 42.50, category: 'Transporte', type: 'À vista', installmentCurrent: null, installmentTotal: null, notes: 'Centro' },
+                        { id: 's3', date: '2026-10-08', description: 'NETFLIX.COM', amount: 55.90, category: 'Assinaturas', type: 'Fixo', installmentCurrent: null, installmentTotal: null, notes: '' },
+                        { id: 's4', date: '2026-10-12', description: 'MERCADO LIVRE', amount: 189.90, category: 'Compras', type: 'Parcelado', installmentCurrent: 2, installmentTotal: 6, notes: '' },
+                        { id: 's5', date: '2026-10-15', description: 'DROGASIL FARMACIA', amount: 112.40, category: 'Saúde', type: 'À vista', installmentCurrent: null, installmentTotal: null, notes: '' },
+                        { id: 's6', date: '2026-10-20', description: 'SUPERMERCADO PAO ACUCAR', amount: 645.20, category: 'Alimentação', type: 'Variável', installmentCurrent: null, installmentTotal: null, notes: '' }
+                    ]
+                },
+                {
+                    key: '2026-11',
+                    month: '11',
+                    year: '2026',
+                    transactions: [
+                        { id: 's7', date: '2026-11-03', description: 'SPOTIFY BRASIL', amount: 21.90, category: 'Assinaturas', type: 'Fixo', installmentCurrent: null, installmentTotal: null, notes: '' },
+                        { id: 's8', date: '2026-11-06', description: 'AMAZON PRIME', amount: 19.90, category: 'Assinaturas', type: 'Fixo', installmentCurrent: null, installmentTotal: null, notes: '' },
+                        { id: 's9', date: '2026-11-10', description: 'MERCADO LIVRE', amount: 189.90, category: 'Compras', type: 'Parcelado', installmentCurrent: 3, installmentTotal: 6, notes: '' },
+                        { id: 's10', date: '2026-11-14', description: 'POSTO SHELL', amount: 240.00, category: 'Transporte', type: 'Variável', installmentCurrent: null, installmentTotal: null, notes: '' },
+                        { id: 's11', date: '2026-11-18', description: 'RESTAURANTE OUTBACK', amount: 278.50, category: 'Lazer', type: 'À vista', installmentCurrent: null, installmentTotal: null, notes: '' },
+                        { id: 's12', date: '2026-11-22', description: 'ASSAI ATACADISTA', amount: 720.80, category: 'Alimentação', type: 'Variável', installmentCurrent: null, installmentTotal: null, notes: '' }
+                    ]
+                }
+            ];
+
+            sampleMonths.forEach(m => { state.invoices[m.key] = m; });
+            saveState();
+            renderDashboard();
+            renderSidebar();
+            showToast('Faturas de exemplo carregadas!', 'success');
+        }
+
+        // --- Dashboard Rendering ---
+        function renderDashboard() {
+            const keys = Object.keys(state.invoices).sort();
+            const emptyEl = document.getElementById('dashboard-empty');
+            const contentEl = document.getElementById('dashboard-content');
+
+            if (keys.length === 0) {
+                if (emptyEl) emptyEl.classList.remove('hidden');
+                if (contentEl) contentEl.classList.add('hidden');
+                return;
+            }
+            if (emptyEl) emptyEl.classList.add('hidden');
+            if (contentEl) contentEl.classList.remove('hidden');
+
+            const monthlyTotals = [];
+            const catTotals = {};
+            let grandTotal = 0;
+            let futureInstallmentsTotal = 0;
+
+            keys.forEach(k => {
+                const inv = state.invoices[k];
+                const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
+                monthlyTotals.push({ key: k, label: `${(MONTH_NAMES[inv.month] || inv.month).slice(0, 3)}/${inv.year.slice(-2)}`, total });
+                grandTotal += total;
+                inv.transactions.forEach(t => {
+                    if (t.amount > 0) {
+                        catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+                    }
+                    if (t.type === 'Parcelado' && t.installmentCurrent && t.installmentTotal && t.installmentTotal > t.installmentCurrent) {
+                        futureInstallmentsTotal += t.amount * (t.installmentTotal - t.installmentCurrent);
+                    }
+                });
+            });
+
+            const avg = grandTotal / keys.length;
+            const topCatEntry = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+
+            document.getElementById('kpi-total-period').textContent = formatBRL(grandTotal);
+            document.getElementById('kpi-months-sub').textContent = `${keys.length} ${keys.length === 1 ? 'fatura importada' : 'faturas importadas'}`;
+            document.getElementById('kpi-monthly-avg').textContent = formatBRL(avg);
+            document.getElementById('kpi-top-cat').textContent = topCatEntry ? topCatEntry[0] : '-';
+            document.getElementById('kpi-top-cat-val').textContent = topCatEntry ? `${formatBRL(topCatEntry[1])} (${((topCatEntry[1] / (grandTotal || 1)) * 100).toFixed(1)}%)` : 'R$ 0,00 (0%)';
+            document.getElementById('kpi-future-installments').textContent = formatBRL(futureInstallmentsTotal);
+
+            renderOverallCategoryLegend(catTotals, grandTotal);
+
+            const isDark = state.theme === 'dark';
+            const textColor = isDark ? '#cbd5e1' : '#475569';
+            const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
+
+            // Monthly Evolution Chart
+            if (chartInstances.evolution) chartInstances.evolution.destroy();
+            const evCtx = document.getElementById('chart-monthly-evolution');
+            if (evCtx) {
+                chartInstances.evolution = new Chart(evCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: monthlyTotals.map(m => m.label),
+                        datasets: [{
+                            label: 'Total da Fatura',
+                            data: monthlyTotals.map(m => m.total),
+                            backgroundColor: '#6366f1',
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: textColor }, grid: { display: false } },
+                            y: { ticks: { color: textColor, callback: v => 'R$ ' + v }, grid: { color: gridColor } }
+                        }
+                    }
+                });
+            }
+
+            // Overall Categories Chart
+            if (chartInstances.overallCategories) chartInstances.overallCategories.destroy();
+            const catCtx = document.getElementById('chart-overall-categories');
+            if (catCtx) {
+                const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+                chartInstances.overallCategories = new Chart(catCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: sortedCats.map(c => c[0]),
+                        datasets: [{
+                            data: sortedCats.map(c => c[1]),
+                            backgroundColor: sortedCats.map(c => getCategoryColor(c[0])),
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            // Projection Chart (next 6 months)
+            if (chartInstances.projection) chartInstances.projection.destroy();
+            const projCtx = document.getElementById('chart-projection');
+            if (projCtx) {
+                const lastInv = state.invoices[keys[keys.length - 1]];
+                let [lastY, lastM] = [parseInt(lastInv.year, 10), parseInt(lastInv.month, 10)];
+                const projLabels = [];
+                const projInstallments = [];
+                const projVariable = [];
+
+                for (let i = 1; i <= 6; i++) {
+                    lastM++;
+                    if (lastM > 12) { lastM = 1; lastY++; }
+                    projLabels.push(`${(MONTH_NAMES[String(lastM).padStart(2, '0')] || lastM).slice(0, 3)}/${String(lastY).slice(-2)}`);
+                    let instSum = 0;
+                    lastInv.transactions.forEach(t => {
+                        if (t.type === 'Parcelado' && t.installmentCurrent && t.installmentTotal) {
+                            const remaining = t.installmentTotal - t.installmentCurrent;
+                            if (i <= remaining) instSum += t.amount;
+                        }
+                    });
+                    projInstallments.push(instSum);
+                    projVariable.push(Math.max(0, avg * 0.6));
+                }
+
+                chartInstances.projection = new Chart(projCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: projLabels,
+                        datasets: [
+                            { label: 'Parcelas Comprometidas', data: projInstallments, backgroundColor: '#f59e0b', borderRadius: 6 },
+                            { label: 'Estimativa Recorrente/À vista', data: projVariable, backgroundColor: '#6366f1', borderRadius: 6 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { stacked: true, ticks: { color: textColor }, grid: { display: false } },
+                            y: { stacked: true, ticks: { color: textColor, callback: v => 'R$ ' + Math.round(v) }, grid: { color: gridColor } }
+                        },
+                        plugins: { legend: { labels: { color: textColor } } }
+                    }
+                });
+            }
+
+            // Recent Invoices Grid
+            const grid = document.getElementById('dashboard-months-grid');
+            if (grid) {
+                grid.innerHTML = [...keys].reverse().map(k => {
+                    const inv = state.invoices[k];
+                    const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
+                    return `
+                        <button onclick="navigateTo('month', '${k}')" class="text-left bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 rounded-2xl p-5 shadow-sm transition-all">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-bold text-base">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}</span>
+                                <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 font-semibold">${inv.transactions.length} itens</span>
+                            </div>
+                            <p class="text-2xl font-bold text-indigo-500">${formatBRL(total)}</p>
+                        </button>
+                    `;
+                }).join('');
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // --- Month View Rendering ---
+        function renderMonthView(monthKey) {
+            const inv = state.invoices[monthKey];
+            if (!inv) return;
+
+            document.getElementById('month-view-title').textContent = `${MONTH_NAMES[inv.month] || inv.month} ${inv.year}`;
+            document.getElementById('month-view-subtitle').textContent = `${inv.transactions.length} lançamentos registrados`;
+
+            const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
+            const avg = inv.transactions.length ? total / inv.transactions.length : 0;
+            const instTotal = inv.transactions.filter(t => t.type === 'Parcelado').reduce((s, t) => s + t.amount, 0);
+
+            document.getElementById('month-kpi-total').textContent = formatBRL(total);
+            document.getElementById('month-kpi-count').textContent = inv.transactions.length;
+            document.getElementById('month-kpi-avg').textContent = formatBRL(avg);
+            document.getElementById('month-kpi-installments').textContent = formatBRL(instTotal);
+
+            // Populate Category Filter
+            const catFilter = document.getElementById('filter-category');
+            const prevVal = catFilter.value;
+            catFilter.innerHTML = `<option value="all">Todas as categorias</option>` + state.categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+            catFilter.value = state.categories.some(c => c.name === prevVal) ? prevVal : 'all';
+
+            // Month Category Chart
+            const catTotals = {};
+            inv.transactions.forEach(t => {
+                if (t.amount > 0) catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+            });
+            if (chartInstances.monthCategories) chartInstances.monthCategories.destroy();
+            const ctx = document.getElementById('chart-month-categories');
+            if (ctx) {
+                const sorted = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+                chartInstances.monthCategories = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: sorted.map(c => c[0]),
+                        datasets: [{
+                            data: sorted.map(c => c[1]),
+                            backgroundColor: sorted.map(c => getCategoryColor(c[0])),
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            renderMonthTable();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-category').value = 'all';
+            document.getElementById('filter-type').value = 'all';
+            document.getElementById('filter-min').value = '';
+            document.getElementById('filter-max').value = '';
+            renderMonthTable();
+        }
+
+        function sortTransactions(key) {
+            if (sortConfig.key === key) {
+                sortConfig.dir = sortConfig.dir === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortConfig.key = key;
+                sortConfig.dir = key === 'description' ? 'asc' : 'desc';
+            }
+            renderMonthTable();
+        }
+
+        function renderMonthTable() {
+            if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
+            const inv = state.invoices[currentMonthKey];
+            const search = (document.getElementById('filter-search').value || '').toLowerCase().trim();
+            const cat = document.getElementById('filter-category').value;
+            const type = document.getElementById('filter-type').value;
+            const min = parseFloat(document.getElementById('filter-min').value);
+            const max = parseFloat(document.getElementById('filter-max').value);
+
+            let filtered = inv.transactions.filter(t => {
+                if (search && !(`${t.description} ${t.notes || ''} ${t.category}`).toLowerCase().includes(search)) return false;
+                if (cat !== 'all' && t.category !== cat) return false;
+                if (type !== 'all' && t.type !== type) return false;
+                if (!isNaN(min) && t.amount < min) return false;
+                if (!isNaN(max) && t.amount > max) return false;
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                let va = a[sortConfig.key], vb = b[sortConfig.key];
+                if (sortConfig.key === 'amount') return sortConfig.dir === 'asc' ? va - vb : vb - va;
+                return sortConfig.dir === 'asc' ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+            });
+
+            const filteredTotal = filtered.reduce((s, t) => s + t.amount, 0);
+            document.getElementById('filter-result-count').textContent = filtered.length;
+            document.getElementById('filter-result-total').textContent = formatBRL(filteredTotal);
+
+            const tbody = document.getElementById('transactions-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">Nenhum lançamento encontrado com os filtros atuais.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(t => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-surface-850/60 transition-colors">
+                    <td class="py-1.5 px-3 whitespace-nowrap text-slate-500 dark:text-slate-400">${formatDateBR(t.date)}</td>
+                    <td class="py-1.5 px-3 font-medium truncate max-w-[320px]" title="${t.description}${t.notes ? ' — ' + t.notes : ''}">${t.description}${t.notes ? ` <span class="text-[11px] text-slate-400 font-normal">• ${t.notes}</span>` : ''}</td>
+                    <td class="py-1.5 px-3 whitespace-nowrap"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold" style="background:${getCategoryColor(t.category)}22;color:${getCategoryColor(t.category)}">${t.category}</span></td>
+                    <td class="py-1.5 px-3 text-[11px] whitespace-nowrap">${t.type}${t.installmentTotal ? ` (${t.installmentCurrent}/${t.installmentTotal})` : ''}</td>
+                    <td class="py-1.5 px-3 text-right font-semibold whitespace-nowrap ${t.amount < 0 ? 'text-emerald-500' : ''}">${formatBRL(t.amount)}</td>
+                    <td class="py-1.5 px-3 text-center whitespace-nowrap">
+                        <button onclick="openEditTransactionModal('${t.id}')" class="p-1 rounded-md text-slate-400 hover:text-indigo-500 hover:bg-indigo-500/10" title="Editar">?</button>
+                        <button onclick="deleteTransaction('${t.id}')" class="p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-500/10" title="Excluir">?</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // --- Transaction CRUD ---
+        function populateTxCategorySelect() {
+            const sel = document.getElementById('tx-category');
+            if (!sel) return;
+            sel.innerHTML = state.categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+        }
+
+        function openAddTransactionModal() {
+            if (!currentMonthKey) return;
+            populateTxCategorySelect();
+            document.getElementById('tx-modal-title').textContent = 'Adicionar Lançamento';
+            document.getElementById('tx-id').value = '';
+            document.getElementById('tx-date').value = `${currentMonthKey}-01`;
+            document.getElementById('tx-amount').value = '';
+            document.getElementById('tx-desc').value = '';
+            document.getElementById('tx-category').value = 'Outros';
+            document.getElementById('tx-type').value = 'À vista';
+            document.getElementById('tx-inst-cur').value = '';
+            document.getElementById('tx-inst-tot').value = '';
+            document.getElementById('tx-notes').value = '';
+            openModal('modal-transaction');
+        }
+
+        function openEditTransactionModal(txId) {
+            if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
+            const tx = state.invoices[currentMonthKey].transactions.find(t => t.id === txId);
+            if (!tx) return;
+            populateTxCategorySelect();
+            document.getElementById('tx-modal-title').textContent = 'Editar Lançamento';
+            document.getElementById('tx-id').value = tx.id;
+            document.getElementById('tx-date').value = tx.date;
+            document.getElementById('tx-amount').value = tx.amount;
+            document.getElementById('tx-desc').value = tx.description;
+            document.getElementById('tx-category').value = tx.category;
+            document.getElementById('tx-type').value = tx.type;
+            document.getElementById('tx-inst-cur').value = tx.installmentCurrent || '';
+            document.getElementById('tx-inst-tot').value = tx.installmentTotal || '';
+            document.getElementById('tx-notes').value = tx.notes || '';
+            openModal('modal-transaction');
+        }
+
+        function saveTransactionForm(event) {
+            event.preventDefault();
+            if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
+            const id = document.getElementById('tx-id').value;
+            const txData = {
+                id: id || ('tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                date: document.getElementById('tx-date').value,
+                amount: parseFloat(document.getElementById('tx-amount').value) || 0,
+                description: document.getElementById('tx-desc').value.trim(),
+                category: document.getElementById('tx-category').value,
+                type: document.getElementById('tx-type').value,
+                installmentCurrent: parseInt(document.getElementById('tx-inst-cur').value, 10) || null,
+                installmentTotal: parseInt(document.getElementById('tx-inst-tot').value, 10) || null,
+                notes: document.getElementById('tx-notes').value.trim()
+            };
+
+            const list = state.invoices[currentMonthKey].transactions;
+            if (id) {
+                const idx = list.findIndex(t => t.id === id);
+                if (idx >= 0) list[idx] = txData;
+            } else {
+                list.push(txData);
+            }
+            saveState();
+            closeModal('modal-transaction');
+            renderMonthView(currentMonthKey);
+            renderSidebar();
+            showToast(id ? 'Lançamento atualizado!' : 'Lançamento adicionado!', 'success');
+        }
+
+        function deleteTransaction(txId) {
+            if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
+            const inv = state.invoices[currentMonthKey];
+            inv.transactions = inv.transactions.filter(t => t.id !== txId);
+            saveState();
+            renderMonthView(currentMonthKey);
+            renderSidebar();
+            showToast('Lançamento removido.', 'info');
+        }
+
+        function deleteCurrentMonth() {
+            if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
+            delete state.invoices[currentMonthKey];
+            saveState();
+            showToast('Fatura removida.', 'info');
+            navigateTo('dashboard');
+        }
+
+        // --- Backup / Restore / Clear ---
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `faturaflow_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup exportado!', 'success');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && typeof parsed === 'object' && parsed.invoices) {
+                        state = {
+                            theme: parsed.theme || state.theme,
+                            categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES],
+                            invoices: parsed.invoices || {}
+                        };
+                        saveState();
+                        applyTheme();
+                        navigateTo('dashboard');
+                        showToast('Backup restaurado com sucesso!', 'success');
+                    } else {
+                        showToast('Arquivo JSON inválido.', 'error');
+                    }
+                } catch (err) {
+                    showToast('Erro ao ler backup JSON.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmClearAllData() {
+            state.invoices = {};
+            state.categories = [...DEFAULT_CATEGORIES];
+            saveState();
+            navigateTo('dashboard');
+            showToast('Todos os dados foram limpos.', 'info');
+        }
+
+        // --- App Bootstrap ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            applyTheme();
+            renderSidebar();
+            renderDashboard();
+            if (window.lucide) lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
