@@ -524,13 +524,13 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-surface-850 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="py-2 px-3 whitespace-nowrap">Mês da fatura</th>
-                                <th class="py-2 px-3 whitespace-nowrap">Data</th>
-                                <th class="py-2 px-3 text-center">Dia</th>
-                                <th class="py-2 px-3">Estabelecimento / Descrição</th>
-                                <th class="py-2 px-3 text-center whitespace-nowrap">Categoria / Subcategoria</th>
-                                <th class="py-2 px-3 whitespace-nowrap">Tipo / Parcela</th>
-                                <th class="py-2 px-3 text-right">Valor</th>
+                                <th class="py-2 px-3 whitespace-nowrap cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('month')">Mês da fatura <span id="all-sort-icon-month" class="ml-1">↓</span></th>
+                                <th class="py-2 px-3 whitespace-nowrap cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('date')">Data <span id="all-sort-icon-date" class="ml-1">↕</span></th>
+                                <th class="py-2 px-3 text-center cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('weekday')">Dia <span id="all-sort-icon-weekday" class="ml-1">↕</span></th>
+                                <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('description')">Estabelecimento / Descrição <span id="all-sort-icon-description" class="ml-1">↕</span></th>
+                                <th class="py-2 px-3 text-center whitespace-nowrap cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('category')">Categoria / Subcategoria <span id="all-sort-icon-category" class="ml-1">↕</span></th>
+                                <th class="py-2 px-3 whitespace-nowrap cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('type')">Tipo / Parcela <span id="all-sort-icon-type" class="ml-1">↕</span></th>
+                                <th class="py-2 px-3 text-right cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('amount')">Valor <span id="all-sort-icon-amount" class="ml-1">↕</span></th>
                             </tr>
                         </thead>
                         <tbody id="all-transactions-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 text-xs"></tbody>
@@ -877,6 +877,7 @@
         let pendingRawText = '';
         let pendingPageCount = 0;
         let sortConfig = { key: 'date', dir: 'asc' };
+        let allTransactionsSortConfig = { key: 'month', dir: 'desc' };
 
         let chartInstances = {
             evolution: null,
@@ -2447,7 +2448,14 @@ Regras obrigatórias:
                 if (categoryFilter.value && transaction.category !== categoryFilter.value) return false;
                 if (search && !`${transaction.description} ${transaction.notes || ''} ${transaction.category} ${transaction.subcategory || ''}`.toLowerCase().includes(search)) return false;
                 return true;
-            }).sort((a, b) => b.invoiceKey.localeCompare(a.invoiceKey) || a.date.localeCompare(b.date));
+            }).sort(compareAllTransactions);
+
+            ['month', 'date', 'weekday', 'description', 'category', 'type', 'amount'].forEach(key => {
+                const icon = document.getElementById(`all-sort-icon-${key}`);
+                if (icon) icon.textContent = allTransactionsSortConfig.key === key
+                    ? (allTransactionsSortConfig.dir === 'asc' ? '↑' : '↓')
+                    : '↕';
+            });
 
             document.getElementById('all-transactions-count').textContent = transactions.length;
             document.getElementById('all-transactions-total').textContent = formatBRL(
@@ -2499,6 +2507,53 @@ Regras obrigatórias:
                 `;
             }).join('');
             if (window.lucide) lucide.createIcons();
+        }
+
+        function sortAllTransactions(key) {
+            if (allTransactionsSortConfig.key === key) {
+                allTransactionsSortConfig.dir = allTransactionsSortConfig.dir === 'asc' ? 'desc' : 'asc';
+            } else {
+                allTransactionsSortConfig.key = key;
+                allTransactionsSortConfig.dir = key === 'month' ? 'desc' : 'asc';
+            }
+            renderAllTransactionsView();
+        }
+
+        function compareAllTransactions(a, b) {
+            let comparison = 0;
+            switch (allTransactionsSortConfig.key) {
+                case 'month':
+                    comparison = a.invoiceKey.localeCompare(b.invoiceKey);
+                    break;
+                case 'date':
+                    comparison = String(a.date).localeCompare(String(b.date));
+                    break;
+                case 'weekday':
+                    comparison = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(a.date))
+                        - ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(b.date));
+                    break;
+                case 'description':
+                    comparison = String(a.description || '').localeCompare(String(b.description || ''), 'pt-BR', { sensitivity: 'base' });
+                    break;
+                case 'category':
+                    comparison = String(a.category || '').localeCompare(String(b.category || ''), 'pt-BR', { sensitivity: 'base' })
+                        || String(a.subcategory || '').localeCompare(String(b.subcategory || ''), 'pt-BR', { sensitivity: 'base' });
+                    break;
+                case 'type': {
+                    const typeA = `${a.type || ''}${a.installmentTotal ? ` (${a.installmentCurrent}/${a.installmentTotal})` : ''}`;
+                    const typeB = `${b.type || ''}${b.installmentTotal ? ` (${b.installmentCurrent}/${b.installmentTotal})` : ''}`;
+                    comparison = typeA.localeCompare(typeB, 'pt-BR', { sensitivity: 'base' });
+                    break;
+                }
+                case 'amount':
+                    comparison = (Number(a.amount) || 0) - (Number(b.amount) || 0);
+                    break;
+                default:
+                    comparison = a.invoiceKey.localeCompare(b.invoiceKey);
+            }
+
+            if (comparison) return allTransactionsSortConfig.dir === 'asc' ? comparison : -comparison;
+            return a.invoiceKey.localeCompare(b.invoiceKey) || String(a.date).localeCompare(String(b.date));
         }
 
         function changeTransactionCategory(txId, category) {
