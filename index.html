@@ -408,18 +408,14 @@
             </div>
 
             <!-- Month KPIs -->
-            <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                <div class="col-span-2 sm:col-span-1 bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
                     <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate">Total da Fatura</span>
                     <p id="month-kpi-total" class="text-lg sm:text-2xl font-bold tracking-tight mt-1.5 sm:mt-2 truncate">R$ 0,00</p>
                 </div>
                 <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
                     <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate">Lançamentos</span>
                     <p id="month-kpi-count" class="text-lg sm:text-2xl font-bold tracking-tight mt-1.5 sm:mt-2">0</p>
-                </div>
-                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
-                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate">Ticket Médio</span>
-                    <p id="month-kpi-avg" class="text-lg sm:text-2xl font-bold tracking-tight mt-1.5 sm:mt-2 truncate">R$ 0,00</p>
                 </div>
                 <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
                     <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate">Total Parcelado</span>
@@ -2274,7 +2270,7 @@
             const countEl = document.getElementById('sidebar-month-count');
             const dashBtn = document.getElementById('nav-dashboard');
             const transactionsBtn = document.getElementById('nav-transactions');
-            const keys = Object.keys(state.invoices).sort().reverse();
+            const keys = Object.keys(state.invoices).sort();
 
             if (countEl) countEl.textContent = keys.length;
             if (dashBtn) {
@@ -3230,7 +3226,7 @@ Regras obrigatórias:
             // Recent Invoices Grid
             const grid = document.getElementById('dashboard-months-grid');
             if (grid) {
-                grid.innerHTML = [...keys].reverse().map(k => {
+                grid.innerHTML = keys.map(k => {
                     const inv = state.invoices[k];
                     const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
                     const badge = inv.isPreview
@@ -3262,7 +3258,6 @@ Regras obrigatórias:
             if (!inv) return;
 
             const total = inv.transactions.reduce((sum, transaction) => sum + (Number(transaction.amount) || 0), 0);
-            const avg = inv.transactions.length ? total / inv.transactions.length : 0;
             const instTotal = inv.transactions
                 .filter(transaction => transaction.type === 'Parcelado' && Number(transaction.amount) > 0)
                 .reduce((sum, transaction) => sum + (Number(transaction.amount) || 0), 0);
@@ -3284,7 +3279,6 @@ Regras obrigatórias:
 
             document.getElementById('month-kpi-total').textContent = formatBRL(total);
             document.getElementById('month-kpi-count').textContent = inv.transactions.length;
-            document.getElementById('month-kpi-avg').textContent = formatBRL(avg);
             document.getElementById('month-kpi-installments').textContent = formatBRL(instTotal);
 
             // Populate Category Filter
