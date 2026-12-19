@@ -449,7 +449,7 @@
                         <thead>
                             <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-surface-850 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                 <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('date')">
-                                    Data <span id="sort-icon-date" class="ml-1">↕</span>
+                                    Data <span id="sort-icon-date" class="ml-1">↑</span>
                                 </th>
                                 <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('description')">
                                     Estabelecimento / Descrição <span id="sort-icon-description" class="ml-1">↕</span>
@@ -457,7 +457,7 @@
                                 <th class="py-2 px-3">Categoria</th>
                                 <th class="py-2 px-3">Tipo / Parcela</th>
                                 <th class="py-2 px-3 text-right cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('amount')">
-                                    Valor <span id="sort-icon-amount" class="ml-1">↓</span>
+                                    Valor <span id="sort-icon-amount" class="ml-1">↕</span>
                                 </th>
                                 <th class="py-2 px-3 text-center">Ações</th>
                             </tr>
@@ -778,7 +778,7 @@
         let pendingDeclaredTotal = null;
         let pendingRawText = '';
         let pendingPageCount = 0;
-        let sortConfig = { key: 'amount', dir: 'desc' };
+        let sortConfig = { key: 'date', dir: 'asc' };
 
         let chartInstances = {
             evolution: null,
@@ -2037,6 +2037,11 @@ Regras obrigatórias:
                 let va = a[sortConfig.key], vb = b[sortConfig.key];
                 if (sortConfig.key === 'amount') return sortConfig.dir === 'asc' ? va - vb : vb - va;
                 return sortConfig.dir === 'asc' ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+            });
+
+            ['date', 'description', 'amount'].forEach(key => {
+                const icon = document.getElementById(`sort-icon-${key}`);
+                if (icon) icon.textContent = sortConfig.key === key ? (sortConfig.dir === 'asc' ? '↑' : '↓') : '↕';
             });
 
             const filteredTotal = filtered.reduce((s, t) => s + t.amount, 0);
