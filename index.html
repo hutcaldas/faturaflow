@@ -233,25 +233,38 @@
     </div>
 
     <!-- Main Content Area -->
-        <!-- Sidebar Footer -->
-        <div class="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
-            <div id="cloud-user-box" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                <div class="min-w-0">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                        <i data-lucide="cloud" class="w-3 h-3"></i> Nuvem ativa
-                    </p>
-                    <p id="cloud-user-email" class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">-</p>
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 overflow-x-hidden">
+
+        <!-- VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="space-y-6 fade-in">
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Dashboard Geral</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Visão consolidada de todas as suas faturas de cartão de crédito</p>
                 </div>
-                <button onclick="handleSignOut()" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 shrink-0" title="Sair da conta">
-                    <i data-lucide="log-out" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="exportBackupJSON()" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-surface-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors">
-                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar
-                </button>
+                <div class="flex items-center gap-2">
                     <button onclick="openImportModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm w-fit">
                         <i data-lucide="plus" class="w-4 h-4"></i> Nova Fatura
+                    </button>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="dashboard-empty" class="hidden bg-white dark:bg-surface-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-10 text-center space-y-4">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto">
+                    <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg">Nenhuma fatura importada ainda</h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">Importe o PDF da sua fatura de cartão de crédito ou carregue uma fatura de exemplo para explorar o painel.</p>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <button onclick="openImportModal()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center gap-2 shadow-sm">
+                        <i data-lucide="file-up" class="w-4 h-4"></i> Importar Fatura (PDF)
+                    </button>
+                    <button onclick="loadSampleInvoice()" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-surface-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500"></i> Carregar Exemplo
                     </button>
                 </div>
             </div>
@@ -1075,17 +1088,21 @@
         };
 
         window.startCloudAuthListener = function(callbacks) {
+            const overlay = document.getElementById('auth-overlay');
+            const userBox = document.getElementById('cloud-user-box');
+            const userEmail = document.getElementById('cloud-user-email');
+
+            // Se não houver configuração da nuvem (ex: aberto localmente ou no GitHub sem config),
+            // fecha o login e abre o app normalmente sem piscar.
             if (!auth || !db) {
-                document.getElementById('auth-overlay')?.classList.add('hidden');
+                overlay?.classList.add('hidden');
+                overlay?.classList.remove('flex');
                 callbacks.onReady(null);
                 return;
             }
 
             onAuthStateChanged(auth, async (user) => {
                 currentUser = user;
-                const overlay = document.getElementById('auth-overlay');
-                const userBox = document.getElementById('cloud-user-box');
-                const userEmail = document.getElementById('cloud-user-email');
 
                 if (unsubscribeCloud) {
                     unsubscribeCloud();
