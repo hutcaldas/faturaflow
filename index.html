@@ -2258,10 +2258,34 @@ Regras obrigatórias:
             transaction.category = category;
             registerSubcategory(category, transaction.subcategory);
             learnMerchantRule(transaction.description, category, transaction.subcategory || '');
+            const updatedFutureTransactions = updateFutureMerchantCategories(transaction, category);
             saveState();
             renderMonthView(currentMonthKey);
             renderSidebar();
-            showToast('Categoria atualizada!', 'success');
+            showToast(
+                updatedFutureTransactions
+                    ? `Categoria atualizada nesta compra e em ${updatedFutureTransactions} lançamento(ões) futuro(s).`
+                    : 'Categoria atualizada! Ela será aplicada a compras futuras deste estabelecimento.',
+                'success'
+            );
+        }
+
+        function updateFutureMerchantCategories(sourceTransaction, category) {
+            const merchantKey = normalizeMerchantKey(sourceTransaction.description);
+            if (!merchantKey) return 0;
+
+            let updatedCount = 0;
+            Object.entries(state.invoices).forEach(([invoiceKey, invoice]) => {
+                if (invoiceKey <= currentMonthKey) return;
+                (invoice.transactions || []).forEach(transaction => {
+                    if (normalizeMerchantKey(transaction.description) !== merchantKey) return;
+                    if (transaction.category === category) return;
+                    transaction.category = category;
+                    registerSubcategory(category, transaction.subcategory);
+                    updatedCount++;
+                });
+            });
+            return updatedCount;
         }
 
         function changeTransactionSubcategory(txId, subcategory) {
