@@ -489,7 +489,10 @@
                             <h3 class="font-bold text-base">Parcelas terminando</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400">Compras na última parcela desta fatura</p>
                         </div>
-                        <i data-lucide="flag" class="w-5 h-5 text-amber-500"></i>
+                        <div class="flex shrink-0 items-center gap-2">
+                            <span id="month-final-installments-total" class="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-600 dark:text-amber-400">R$ 0,00</span>
+                            <i data-lucide="flag" class="w-5 h-5 text-amber-500"></i>
+                        </div>
                     </div>
                     <div id="month-final-installments" class="space-y-2"></div>
                 </div>
@@ -2536,8 +2539,10 @@ Regras obrigatórias:
                 Number(transaction.installmentCurrent) > 0 &&
                 Number(transaction.installmentCurrent) === Number(transaction.installmentTotal)
             ).sort((a, b) => Number(b.amount) - Number(a.amount));
-            finalInstallmentsElement.innerHTML = finalInstallments.length
-                ? finalInstallments.map(transaction => `
+            document.getElementById('month-final-installments-total').textContent = formatBRL(
+                finalInstallments.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0)
+            );
+            const renderInstallmentRows = transactions => transactions.map(transaction => `
                     <div class="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 dark:border-amber-900/50 dark:bg-amber-950/20">
                         <i data-lucide="party-popper" class="h-4 w-4 shrink-0 text-amber-500"></i>
                         <div class="min-w-0 flex-1">
@@ -2546,7 +2551,19 @@ Regras obrigatórias:
                         </div>
                         <strong class="shrink-0 text-sm">${formatBRL(transaction.amount)}</strong>
                     </div>
-                `).join('')
+                `).join('');
+            const visibleInstallments = finalInstallments.slice(0, 3);
+            const remainingInstallments = finalInstallments.slice(3);
+            finalInstallmentsElement.innerHTML = finalInstallments.length
+                ? `<div class="space-y-2">${renderInstallmentRows(visibleInstallments)}</div>
+                    ${remainingInstallments.length ? `
+                        <details class="pt-1">
+                            <summary class="cursor-pointer list-none text-center text-xs font-medium text-indigo-500 hover:text-indigo-400">
+                                Ver mais ${remainingInstallments.length} parcela(s)
+                            </summary>
+                            <div class="mt-2 space-y-2">${renderInstallmentRows(remainingInstallments)}</div>
+                        </details>
+                    ` : ''}`
                 : '<p class="py-4 text-center text-sm text-slate-400">Nenhuma compra chega à última parcela nesta fatura.</p>';
         }
 
