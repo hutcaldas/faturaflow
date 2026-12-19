@@ -2211,7 +2211,7 @@ Regras obrigatórias:
                     <td class="py-1.5 px-3 whitespace-nowrap text-center font-medium text-slate-500 dark:text-slate-400">${getWeekdayAbbreviation(t.date)}</td>
                     <td class="py-1.5 px-3 font-medium truncate max-w-[320px]" title="${t.description}${t.notes ? ' — ' + t.notes : ''}">${t.description}${t.notes ? ` <span class="text-[11px] text-slate-400 font-normal">• ${t.notes}</span>` : ''}</td>
                     <td class="py-1.5 px-3 whitespace-nowrap text-center">
-                        <div class="flex flex-col items-center justify-center gap-1">
+                        <div class="flex flex-row flex-wrap items-center justify-center gap-1">
                         <select
                             aria-label="Alterar categoria de ${escapeHtml(t.description)}"
                             data-transaction-id="${escapeHtml(t.id)}"
