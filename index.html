@@ -478,7 +478,7 @@
             <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
                 <div>
                     <h3 class="font-bold text-lg">Importar Fatura</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">O processamento é 100% local no seu navegador. Nenhum dado sai do seu dispositivo.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">A leitura visual envia imagens das páginas ao Google Gemini para análise. Não importe faturas com dados que não queira compartilhar com esse serviço.</p>
                 </div>
                 <button onclick="closeModal('modal-import')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -1193,6 +1193,13 @@
 
                     // 1. Render PDF page to Canvas (Visual reading)
                     const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items
+                        .map(item => typeof item.str === 'string' ? item.str.trim() : '')
+                        .filter(Boolean)
+                        .join(' ')
+                        .replace(/\s+/g, ' ')
+                        .slice(0, 20000);
                     const viewport = page.getViewport({ scale: 1.6 });
                     const canvas = document.createElement('canvas');
                     const ctx = canvas.getContext('2d');
@@ -1207,6 +1214,10 @@
                     // 2. Ask Gemini Vision to read the page visually (respecting 2-column layout)
                     const prompt = `Você está lendo a página ${i} de uma fatura de cartão de crédito brasileira.
 ATENÇÃO: A fatura está em formato de 2 colunas por página. Leia VISUALMENTE cada coluna separadamente (primeiro toda a coluna esquerda de cima para baixo, depois toda a coluna direita de cima para baixo).
+Use o texto extraído do PDF abaixo como apoio para conferir datas e valores; associe cada valor à linha correta usando a imagem. Extraia todas as transações visíveis, sem omitir linhas. Se houver divergência, priorize a imagem.
+
+TEXTO EXTRAÍDO DO PDF:
+${pageText || '[Sem texto selecionável nesta página.]'}
 
 PADRÃO EXATO DE CADA GASTO NESTA FATURA:
 - Linha 1: Data no formato dd/mm, seguida pelo nome do estabelecimento, seguida pelo valor (termina com 2 casas após a vírgula, ex: 123,45 ou 1.234,56).
