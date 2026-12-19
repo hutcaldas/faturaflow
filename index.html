@@ -1334,6 +1334,28 @@
             return found ? found.color : '#6366f1';
         }
 
+        function getClassificationFieldWidth() {
+            const labels = new Set(['Sem subcategoria']);
+            state.categories.forEach(category => labels.add(category.name));
+            Object.values(state.subcategories || {}).forEach(subcategories => {
+                if (Array.isArray(subcategories)) subcategories.forEach(name => labels.add(String(name)));
+            });
+            Object.values(state.invoices || {}).forEach(invoice => {
+                (invoice.transactions || []).forEach(transaction => {
+                    if (transaction.subcategory) labels.add(String(transaction.subcategory));
+                });
+            });
+
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            if (context) context.font = '600 11px Inter, sans-serif';
+            const maxTextWidth = [...labels].reduce((max, label) => Math.max(
+                max,
+                context ? context.measureText(label).width : label.length * 7
+            ), 0);
+            return Math.ceil(maxTextWidth + 26);
+        }
+
         function normalizeMerchantKey(desc) {
             return (desc || '')
                 .toLowerCase()
@@ -2336,6 +2358,7 @@ Regras obrigatórias:
         function renderMonthTable() {
             if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
             const inv = state.invoices[currentMonthKey];
+            const classificationFieldWidth = getClassificationFieldWidth();
             const search = (document.getElementById('filter-search').value || '').toLowerCase().trim();
             const cat = document.getElementById('filter-category').value;
             const type = document.getElementById('filter-type').value;
@@ -2384,7 +2407,7 @@ Regras obrigatórias:
                             data-transaction-id="${escapeHtml(t.id)}"
                             onchange="changeTransactionCategory(this.dataset.transactionId, this.value)"
                             class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-center text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                            style="background:${getCategoryColor(t.category)}22;color:${getCategoryColor(t.category)}"
+                            style="width:${classificationFieldWidth}px;background:${getCategoryColor(t.category)}22;color:${getCategoryColor(t.category)}"
                         >
                             ${state.categories.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                         </select>
@@ -2393,6 +2416,7 @@ Regras obrigatórias:
                             data-transaction-id="${escapeHtml(t.id)}"
                             onchange="changeTransactionSubcategory(this.dataset.transactionId, this.value)"
                             class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-slate-100 px-2 py-0.5 text-center text-[11px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-surface-800 dark:text-slate-300"
+                            style="width:${classificationFieldWidth}px"
                         >
                             <option value="">Sem subcategoria</option>
                             ${getSubcategoryList(t.category).map(name => `<option value="${escapeHtml(name)}" ${name === t.subcategory ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
@@ -2415,6 +2439,7 @@ Regras obrigatórias:
             const categoryFilter = document.getElementById('all-transactions-category-filter');
             const tbody = document.getElementById('all-transactions-table-body');
             if (!searchInput || !monthFilter || !categoryFilter || !tbody) return;
+            const classificationFieldWidth = getClassificationFieldWidth();
 
             const previousMonth = monthFilter.value;
             const previousCategory = categoryFilter.value;
@@ -2485,7 +2510,7 @@ Regras obrigatórias:
                                     data-transaction-id="${escapeHtml(transaction.id)}"
                                     onchange="changeAllTransactionCategory(this, this.value)"
                                     class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-center text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                    style="background:${getCategoryColor(transaction.category)}22;color:${getCategoryColor(transaction.category)}"
+                                    style="width:${classificationFieldWidth}px;background:${getCategoryColor(transaction.category)}22;color:${getCategoryColor(transaction.category)}"
                                 >
                                     ${state.categories.map(category => `<option value="${escapeHtml(category.name)}" ${category.name === transaction.category ? 'selected' : ''}>${escapeHtml(category.name)}</option>`).join('')}
                                 </select>
@@ -2495,6 +2520,7 @@ Regras obrigatórias:
                                     data-transaction-id="${escapeHtml(transaction.id)}"
                                     onchange="changeAllTransactionSubcategory(this, this.value)"
                                     class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-slate-100 px-2 py-0.5 text-center text-[11px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-surface-800 dark:text-slate-300"
+                                    style="width:${classificationFieldWidth}px"
                                 >
                                     <option value="">Sem subcategoria</option>
                                     ${subcategories.map(name => `<option value="${escapeHtml(name)}" ${name === transaction.subcategory ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
