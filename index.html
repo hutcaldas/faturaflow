@@ -142,6 +142,10 @@
                         <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
                         Dashboard Geral
                     </button>
+                    <button onclick="navigateTo('transactions')" id="nav-transactions" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors">
+                        <i data-lucide="list" class="w-4 h-4"></i>
+                        Banco de Lançamentos
+                    </button>
                     <button onclick="openCategoriesModal()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors">
                         <i data-lucide="tags" class="w-4 h-4"></i>
                         Gerenciar Categorias
@@ -343,6 +347,9 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="applyPreviousInvoiceCategories()" class="px-3.5 py-2 rounded-xl text-sm font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center gap-1.5 transition-colors" title="Aplicar as categorias da fatura anterior para estabelecimentos correspondentes">
+                        <i data-lucide="scan-search" class="w-4 h-4"></i> Comparar fatura anterior
+                    </button>
                     <button onclick="openAddTransactionModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-sm">
                         <i data-lucide="plus" class="w-4 h-4"></i> Adicionar Lançamento
                     </button>
@@ -470,6 +477,63 @@
                         <tbody id="transactions-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
                             <!-- Populated via JS -->
                         </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: ALL TRANSACTIONS -->
+        <section id="view-transactions" class="hidden space-y-6 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Banco de Lançamentos</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Consulte e classifique compras de todas as faturas em um só lugar.</p>
+                </div>
+                <button onclick="navigateTo('dashboard')" class="px-4 py-2.5 rounded-xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-sm font-medium flex items-center gap-2 w-fit">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar ao Dashboard
+                </button>
+            </div>
+
+            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label for="all-transactions-search" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Buscar estabelecimento</label>
+                        <input id="all-transactions-search" type="search" oninput="renderAllTransactionsView()" placeholder="Ex: mercado, Uber..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label for="all-transactions-month-filter" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Mês da fatura</label>
+                        <select id="all-transactions-month-filter" onchange="renderAllTransactionsView()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                            <option value="">Todas as faturas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="all-transactions-category-filter" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Categoria</label>
+                        <select id="all-transactions-category-filter" onchange="renderAllTransactionsView()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                            <option value="">Todas as categorias</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span class="text-slate-500 dark:text-slate-400">Exibindo <strong id="all-transactions-count" class="text-slate-900 dark:text-white">0</strong> lançamentos</span>
+                    <span class="text-slate-500 dark:text-slate-400">Subtotal: <strong id="all-transactions-total" class="text-indigo-500">R$ 0,00</strong></span>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-surface-850 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="py-2 px-3 whitespace-nowrap">Mês da fatura</th>
+                                <th class="py-2 px-3 whitespace-nowrap">Data</th>
+                                <th class="py-2 px-3 text-center">Dia</th>
+                                <th class="py-2 px-3">Estabelecimento / Descrição</th>
+                                <th class="py-2 px-3 text-center whitespace-nowrap">Categoria / Subcategoria</th>
+                                <th class="py-2 px-3 whitespace-nowrap">Tipo / Parcela</th>
+                                <th class="py-2 px-3 text-right">Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-transactions-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 text-xs"></tbody>
                     </table>
                 </div>
             </div>
@@ -799,6 +863,7 @@
         let state = {
             theme: 'dark',
             categories: [...DEFAULT_CATEGORIES],
+            defaultCategory: 'Outros',
             invoices: {}, // key: "YYYY-MM", value: { key, month, year, transactions: [] }
             merchantRules: {}, // key: normalized merchant name, value: { category, subcategory }
             subcategories: {}
@@ -827,9 +892,14 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     const hasSubcategories = parsed.subcategories && typeof parsed.subcategories === 'object' && !Array.isArray(parsed.subcategories);
+                    const categories = Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES];
+                    const defaultCategory = parsed.defaultCategory || 'Outros';
                     state = {
                         theme: parsed.theme || 'dark',
-                        categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES],
+                        categories,
+                        defaultCategory: categories.some(category => category.name === defaultCategory)
+                            ? defaultCategory
+                            : (categories.find(category => category.name === 'Outros')?.name || categories[0].name),
                         invoices: parsed.invoices || {},
                         merchantRules: parsed.merchantRules || {},
                         subcategories: hasSubcategories ? parsed.subcategories : {}
@@ -871,6 +941,7 @@
             applyTheme();
             if (currentView === 'dashboard') renderDashboard();
             else if (currentView === 'month' && currentMonthKey) renderMonthView(currentMonthKey);
+            else if (currentView === 'transactions') renderAllTransactionsView();
         }
 
         function toggleSidebar() {
@@ -928,12 +999,13 @@
                 <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-800">
                     <div class="flex items-center gap-2.5">
                         <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${cat.color}"></span>
-                        <span class="text-sm font-medium">${cat.name}</span>
+                        <span class="text-sm font-medium">${escapeHtml(cat.name)}</span>
                     </div>
-                    ${cat.name === 'Outros'
-                        ? '<span class="text-[11px] text-slate-400">Padrão</span>'
-                        : `<button type="button" onclick="deleteCategory(${idx})" class="text-rose-500 hover:bg-rose-500/10 p-1 rounded-lg text-xs" title="Excluir">✕</button>`
-                    }
+                        <div class="flex items-center gap-1">
+                            ${cat.name === state.defaultCategory ? '<span class="text-[11px] text-slate-400 mr-1">Padrão</span>' : ''}
+                            <button type="button" onclick="renameCategory(${idx})" class="text-indigo-500 hover:bg-indigo-500/10 p-1 rounded-lg text-xs" title="Renomear">✎</button>
+                            ${cat.name === state.defaultCategory ? '' : `<button type="button" onclick="deleteCategory(${idx})" class="text-rose-500 hover:bg-rose-500/10 p-1 rounded-lg text-xs" title="Excluir">✕</button>`}
+                        </div>
                 </div>
             `).join('');
         }
@@ -957,18 +1029,59 @@
             renderCategoriesModal();
             if (currentView === 'dashboard') renderDashboard();
             else if (currentView === 'month' && currentMonthKey) renderMonthView(currentMonthKey);
+            else if (currentView === 'transactions') renderAllTransactionsView();
             showToast(`Categoria "${name}" adicionada!`, 'success');
+        }
+
+        function renameCategory(idx) {
+            const category = state.categories[idx];
+            if (!category) return;
+
+            const newName = (window.prompt('Novo nome da categoria:', category.name) || '').trim();
+            if (!newName || newName === category.name) return;
+            if (state.categories.some(item => item.name.toLowerCase() === newName.toLowerCase())) {
+                showToast('Já existe uma categoria com esse nome.', 'error');
+                return;
+            }
+
+            const oldName = category.name;
+            category.name = newName;
+            if (state.defaultCategory === oldName) state.defaultCategory = newName;
+            Object.values(state.invoices).forEach(invoice => {
+                (invoice.transactions || []).forEach(transaction => {
+                    if (transaction.category === oldName) transaction.category = newName;
+                });
+            });
+            Object.values(state.merchantRules || {}).forEach(rule => {
+                if (rule.category === oldName) rule.category = newName;
+            });
+            if (state.subcategories[oldName]) {
+                state.subcategories[newName] = state.subcategories[oldName];
+                delete state.subcategories[oldName];
+            }
+            pendingImportTransactions.forEach(transaction => {
+                if (transaction.category === oldName) transaction.category = newName;
+            });
+            saveState();
+            renderCategoriesModal();
+            if (currentView === 'dashboard') renderDashboard();
+            else if (currentView === 'month' && currentMonthKey) renderMonthView(currentMonthKey);
+            else if (currentView === 'transactions') renderAllTransactionsView();
+            showToast(`Categoria "${oldName}" renomeada para "${newName}" em todos os lançamentos.`, 'success');
         }
 
         function deleteCategory(idx) {
             const cat = state.categories[idx];
-            if (!cat || cat.name === 'Outros') return;
+            if (!cat || cat.name === state.defaultCategory) return;
 
-            // Reassign transactions using this category to 'Outros'
+            // Reassign transactions using this category to the default category.
             Object.values(state.invoices).forEach(inv => {
                 inv.transactions.forEach(t => {
-                    if (t.category === cat.name) t.category = 'Outros';
+                    if (t.category === cat.name) t.category = state.defaultCategory;
                 });
+            });
+            Object.values(state.merchantRules || {}).forEach(rule => {
+                if (rule.category === cat.name) rule.category = state.defaultCategory;
             });
 
             state.categories.splice(idx, 1);
@@ -977,6 +1090,7 @@
             renderCategoriesModal();
             if (currentView === 'dashboard') renderDashboard();
             else if (currentView === 'month' && currentMonthKey) renderMonthView(currentMonthKey);
+            else if (currentView === 'transactions') renderAllTransactionsView();
             showToast(`Categoria "${cat.name}" removida.`, 'info');
         }
 
@@ -1030,10 +1144,45 @@
                 ? subcategories.map((name, idx) => `
                     <div class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-800">
                         <span class="inline-flex max-w-full items-center rounded-full bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-500">${escapeHtml(name)}</span>
-                        <button type="button" onclick="deleteSubcategory(${idx})" class="shrink-0 text-rose-500 hover:bg-rose-500/10 p-1 rounded-lg text-xs" title="Remover da lista">✕</button>
+                        <div class="flex shrink-0 items-center gap-1">
+                            <button type="button" onclick="renameSubcategory(${idx})" class="text-indigo-500 hover:bg-indigo-500/10 p-1 rounded-lg text-xs" title="Renomear">✎</button>
+                            <button type="button" onclick="deleteSubcategory(${idx})" class="text-rose-500 hover:bg-rose-500/10 p-1 rounded-lg text-xs" title="Remover da lista">✕</button>
+                        </div>
                     </div>
                 `).join('')
                 : '<p class="py-3 text-center text-xs text-slate-400">Nenhuma subcategoria cadastrada para esta categoria.</p>';
+        }
+
+        function renameSubcategory(index) {
+            const category = document.getElementById('manage-subcategory-category').value;
+            const list = getSubcategoryList(category);
+            const oldName = list[index];
+            if (!oldName) return;
+
+            const newName = (window.prompt('Novo nome da subcategoria:', oldName) || '').trim();
+            if (!newName || newName === oldName) return;
+            if (list.some((item, itemIndex) => itemIndex !== index && item.toLowerCase() === newName.toLowerCase())) {
+                showToast('Essa subcategoria já existe nesta categoria.', 'error');
+                return;
+            }
+
+            list[index] = newName;
+            Object.values(state.invoices).forEach(invoice => {
+                (invoice.transactions || []).forEach(transaction => {
+                    if (transaction.category === category && transaction.subcategory === oldName) transaction.subcategory = newName;
+                });
+            });
+            Object.values(state.merchantRules || {}).forEach(rule => {
+                if (rule.category === category && rule.subcategory === oldName) rule.subcategory = newName;
+            });
+            pendingImportTransactions.forEach(transaction => {
+                if (transaction.category === category && transaction.subcategory === oldName) transaction.subcategory = newName;
+            });
+            saveState();
+            renderSubcategoriesModal();
+            if (currentView === 'month' && currentMonthKey) renderMonthView(currentMonthKey);
+            else if (currentView === 'transactions') renderAllTransactionsView();
+            showToast(`Subcategoria "${oldName}" renomeada para "${newName}" nos lançamentos existentes.`, 'success');
         }
 
         function addSubcategory(event) {
@@ -1053,6 +1202,7 @@
             nameInput.value = '';
             renderSubcategoriesModal();
             populateTxSubcategorySelect(document.getElementById('tx-subcategory').value);
+            if (currentView === 'transactions') renderAllTransactionsView();
             showToast(`Subcategoria "${name}" adicionada.`, 'success');
         }
 
@@ -1073,6 +1223,7 @@
             saveState();
             renderSubcategoriesModal();
             populateTxSubcategorySelect(document.getElementById('tx-subcategory').value);
+            if (currentView === 'transactions') renderAllTransactionsView();
             showToast(`"${removed}" removida da lista. Lançamentos existentes foram mantidos.`, 'info');
         }
 
@@ -1227,7 +1378,7 @@
             if (/airbnb|booking|hotel|latam|gol|azul|decolar|viagem/i.test(d)) return 'Viagem';
             if (/aluguel|condominio|luz|energia|agua|gas|internet|leroy|telhanorte|casa|eletro/i.test(d)) return 'Moradia';
             if (/mercado livre|shopee|shein|magazine|magalu|casas bahia|americanas|renner|riachuelo|zara|nike|adidas|loja/i.test(d)) return 'Compras';
-            return 'Outros';
+            return state.defaultCategory || 'Outros';
         }
 
         function showToast(message, type = 'info') {
@@ -1254,16 +1405,25 @@
             currentView = view;
             const dash = document.getElementById('view-dashboard');
             const month = document.getElementById('view-month');
+            const transactions = document.getElementById('view-transactions');
             if (view === 'dashboard') {
                 dash.classList.remove('hidden');
                 month.classList.add('hidden');
+                transactions.classList.add('hidden');
                 currentMonthKey = null;
                 renderDashboard();
             } else if (view === 'month' && monthKey && state.invoices[monthKey]) {
                 dash.classList.add('hidden');
                 month.classList.remove('hidden');
+                transactions.classList.add('hidden');
                 currentMonthKey = monthKey;
                 renderMonthView(monthKey);
+            } else if (view === 'transactions') {
+                dash.classList.add('hidden');
+                month.classList.add('hidden');
+                transactions.classList.remove('hidden');
+                currentMonthKey = null;
+                renderAllTransactionsView();
             }
             renderSidebar();
             // Close mobile sidebar if open
@@ -1279,11 +1439,17 @@
             const list = document.getElementById('sidebar-months-list');
             const countEl = document.getElementById('sidebar-month-count');
             const dashBtn = document.getElementById('nav-dashboard');
+            const transactionsBtn = document.getElementById('nav-transactions');
             const keys = Object.keys(state.invoices).sort().reverse();
 
             if (countEl) countEl.textContent = keys.length;
             if (dashBtn) {
                 dashBtn.className = currentView === 'dashboard'
+                    ? 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-indigo-500/10 text-indigo-500 transition-colors'
+                    : 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors';
+            }
+            if (transactionsBtn) {
+                transactionsBtn.className = currentView === 'transactions'
                     ? 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-indigo-500/10 text-indigo-500 transition-colors'
                     : 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors';
             }
@@ -1799,7 +1965,7 @@ Regras obrigatórias:
                 date: `${year}-${month}-01`,
                 description: diff > 0 ? 'Ajuste / Diferença não lida no PDF' : 'Ajuste de crédito / desconto',
                 amount: diff,
-                category: 'Outros',
+                category: state.defaultCategory || 'Outros',
                 type: diff < 0 ? 'Crédito' : 'À vista',
                 installmentCurrent: null,
                 installmentTotal: null,
@@ -2113,7 +2279,7 @@ Regras obrigatórias:
             // Populate Category Filter
             const catFilter = document.getElementById('filter-category');
             const prevVal = catFilter.value;
-            catFilter.innerHTML = `<option value="all">Todas as categorias</option>` + state.categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+            catFilter.innerHTML = `<option value="all">Todas as categorias</option>` + state.categories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
             catFilter.value = state.categories.some(c => c.name === prevVal) ? prevVal : 'all';
 
             // Month Category Chart
@@ -2242,25 +2408,128 @@ Regras obrigatórias:
             `).join('');
         }
 
+        function renderAllTransactionsView() {
+            const searchInput = document.getElementById('all-transactions-search');
+            const monthFilter = document.getElementById('all-transactions-month-filter');
+            const categoryFilter = document.getElementById('all-transactions-category-filter');
+            const tbody = document.getElementById('all-transactions-table-body');
+            if (!searchInput || !monthFilter || !categoryFilter || !tbody) return;
+
+            const previousMonth = monthFilter.value;
+            const previousCategory = categoryFilter.value;
+            const search = searchInput.value.trim().toLowerCase();
+            const invoiceKeys = Object.keys(state.invoices).sort().reverse();
+
+            monthFilter.innerHTML = '<option value="">Todas as faturas</option>' + invoiceKeys.map(key => {
+                const invoice = state.invoices[key];
+                const month = invoice.month || key.slice(5, 7);
+                const year = invoice.year || key.slice(0, 4);
+                return `<option value="${escapeHtml(key)}">${escapeHtml(`${MONTH_NAMES[month] || month} ${year}`)}</option>`;
+            }).join('');
+            monthFilter.value = invoiceKeys.includes(previousMonth) ? previousMonth : '';
+
+            categoryFilter.innerHTML = '<option value="">Todas as categorias</option>' + state.categories.map(category =>
+                `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`
+            ).join('');
+            categoryFilter.value = state.categories.some(category => category.name === previousCategory) ? previousCategory : '';
+
+            const transactions = invoiceKeys.flatMap(invoiceKey => {
+                const invoice = state.invoices[invoiceKey];
+                const month = invoice.month || invoiceKey.slice(5, 7);
+                const year = invoice.year || invoiceKey.slice(0, 4);
+                return (invoice.transactions || []).map(transaction => ({
+                    ...transaction,
+                    invoiceKey,
+                    invoiceLabel: `${MONTH_NAMES[month] || month} ${year}`
+                }));
+            }).filter(transaction => {
+                if (monthFilter.value && transaction.invoiceKey !== monthFilter.value) return false;
+                if (categoryFilter.value && transaction.category !== categoryFilter.value) return false;
+                if (search && !`${transaction.description} ${transaction.notes || ''} ${transaction.category} ${transaction.subcategory || ''}`.toLowerCase().includes(search)) return false;
+                return true;
+            }).sort((a, b) => b.invoiceKey.localeCompare(a.invoiceKey) || a.date.localeCompare(b.date));
+
+            document.getElementById('all-transactions-count').textContent = transactions.length;
+            document.getElementById('all-transactions-total').textContent = formatBRL(
+                transactions.reduce((sum, transaction) => sum + transaction.amount, 0)
+            );
+
+            if (!transactions.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">${invoiceKeys.length ? 'Nenhum lançamento encontrado com os filtros atuais.' : 'Nenhuma fatura importada ainda.'}</td></tr>`;
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+
+            tbody.innerHTML = transactions.map(transaction => {
+                const subcategories = [...getSubcategoryList(transaction.category)];
+                if (transaction.subcategory && !subcategories.includes(transaction.subcategory)) subcategories.push(transaction.subcategory);
+                return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-surface-850/60 transition-colors">
+                        <td class="py-1.5 px-3 whitespace-nowrap font-medium text-indigo-500">${escapeHtml(transaction.invoiceLabel)}</td>
+                        <td class="py-1.5 px-3 whitespace-nowrap text-slate-500 dark:text-slate-400">${formatDateBR(transaction.date)}</td>
+                        <td class="py-1.5 px-3 whitespace-nowrap text-center font-medium text-slate-500 dark:text-slate-400">${getWeekdayAbbreviation(transaction.date)}</td>
+                        <td class="py-1.5 px-3 font-medium truncate max-w-[320px]" title="${escapeHtml(`${transaction.description}${transaction.notes ? ` — ${transaction.notes}` : ''}`)}">${escapeHtml(transaction.description)}${transaction.notes ? ` <span class="text-[11px] text-slate-400 font-normal">• ${escapeHtml(transaction.notes)}</span>` : ''}</td>
+                        <td class="py-1.5 px-3 whitespace-nowrap text-center">
+                            <div class="flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap">
+                                <select
+                                    aria-label="Alterar categoria de ${escapeHtml(transaction.description)}"
+                                    data-invoice-key="${escapeHtml(transaction.invoiceKey)}"
+                                    data-transaction-id="${escapeHtml(transaction.id)}"
+                                    onchange="changeAllTransactionCategory(this, this.value)"
+                                    class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-center text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    style="background:${getCategoryColor(transaction.category)}22;color:${getCategoryColor(transaction.category)}"
+                                >
+                                    ${state.categories.map(category => `<option value="${escapeHtml(category.name)}" ${category.name === transaction.category ? 'selected' : ''}>${escapeHtml(category.name)}</option>`).join('')}
+                                </select>
+                                <select
+                                    aria-label="Alterar subcategoria de ${escapeHtml(transaction.description)}"
+                                    data-invoice-key="${escapeHtml(transaction.invoiceKey)}"
+                                    data-transaction-id="${escapeHtml(transaction.id)}"
+                                    onchange="changeAllTransactionSubcategory(this, this.value)"
+                                    class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-slate-100 px-2 py-0.5 text-center text-[11px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-surface-800 dark:text-slate-300"
+                                >
+                                    <option value="">Sem subcategoria</option>
+                                    ${subcategories.map(name => `<option value="${escapeHtml(name)}" ${name === transaction.subcategory ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
+                                </select>
+                            </div>
+                        </td>
+                        <td class="py-1.5 px-3 text-[11px] whitespace-nowrap">${escapeHtml(`${transaction.type}${transaction.installmentTotal ? ` (${transaction.installmentCurrent}/${transaction.installmentTotal})` : ''}`)}</td>
+                        <td class="py-1.5 px-3 text-right font-semibold whitespace-nowrap ${transaction.amount < 0 ? 'text-emerald-500' : ''}">${formatBRL(transaction.amount)}</td>
+                    </tr>
+                `;
+            }).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
         function changeTransactionCategory(txId, category) {
-            if (!currentMonthKey || !state.invoices[currentMonthKey]) {
+            updateTransactionCategory(currentMonthKey, txId, category);
+        }
+
+        function changeAllTransactionCategory(select, category) {
+            updateTransactionCategory(select.dataset.invoiceKey, select.dataset.transactionId, category);
+        }
+
+        function updateTransactionCategory(invoiceKey, txId, category) {
+            if (!invoiceKey || !state.invoices[invoiceKey]) {
                 showToast('Não foi possível atualizar a categoria.', 'error');
                 return;
             }
 
-            const transaction = state.invoices[currentMonthKey].transactions.find(t => t.id === txId);
+            const transaction = state.invoices[invoiceKey].transactions.find(t => t.id === txId);
             if (!transaction || !state.categories.some(c => c.name === category)) {
                 showToast('Lançamento ou categoria não encontrado.', 'error');
-                renderMonthView(currentMonthKey);
+                if (currentView === 'transactions') renderAllTransactionsView();
+                else renderMonthView(currentMonthKey);
                 return;
             }
 
             transaction.category = category;
             registerSubcategory(category, transaction.subcategory);
             learnMerchantRule(transaction.description, category, transaction.subcategory || '');
-            const updatedFutureTransactions = updateFutureMerchantCategories(transaction, category);
+            const updatedFutureTransactions = updateFutureMerchantCategories(transaction, category, invoiceKey);
             saveState();
-            renderMonthView(currentMonthKey);
+            if (currentView === 'transactions') renderAllTransactionsView();
+            else renderMonthView(currentMonthKey);
             renderSidebar();
             showToast(
                 updatedFutureTransactions
@@ -2270,13 +2539,13 @@ Regras obrigatórias:
             );
         }
 
-        function updateFutureMerchantCategories(sourceTransaction, category) {
+        function updateFutureMerchantCategories(sourceTransaction, category, sourceInvoiceKey = currentMonthKey) {
             const merchantKey = normalizeMerchantKey(sourceTransaction.description);
             if (!merchantKey) return 0;
 
             let updatedCount = 0;
             Object.entries(state.invoices).forEach(([invoiceKey, invoice]) => {
-                if (invoiceKey <= currentMonthKey) return;
+                if (invoiceKey <= sourceInvoiceKey) return;
                 (invoice.transactions || []).forEach(transaction => {
                     if (normalizeMerchantKey(transaction.description) !== merchantKey) return;
                     if (transaction.category === category) return;
@@ -2289,26 +2558,89 @@ Regras obrigatórias:
         }
 
         function changeTransactionSubcategory(txId, subcategory) {
+            updateTransactionSubcategory(currentMonthKey, txId, subcategory);
+        }
+
+        function changeAllTransactionSubcategory(select, subcategory) {
+            updateTransactionSubcategory(select.dataset.invoiceKey, select.dataset.transactionId, subcategory);
+        }
+
+        function applyPreviousInvoiceCategories() {
             if (!currentMonthKey || !state.invoices[currentMonthKey]) {
+                showToast('Abra uma fatura antes de comparar.', 'error');
+                return;
+            }
+
+            const previousInvoiceKey = Object.keys(state.invoices)
+                .filter(key => key < currentMonthKey && state.invoices[key]?.transactions?.length)
+                .sort()
+                .pop();
+            if (!previousInvoiceKey) {
+                showToast('Não há uma fatura anterior salva para comparar.', 'info');
+                return;
+            }
+
+            const previousTransactions = [...(state.invoices[previousInvoiceKey].transactions || [])]
+                .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+            const previousCategories = new Map();
+            previousTransactions.forEach(transaction => {
+                const merchantKey = normalizeMerchantKey(transaction.description);
+                if (
+                    merchantKey &&
+                    !previousCategories.has(merchantKey) &&
+                    state.categories.some(category => category.name === transaction.category)
+                ) previousCategories.set(merchantKey, transaction.category);
+            });
+
+            let updatedCount = 0;
+            const currentTransactions = state.invoices[currentMonthKey].transactions || [];
+            currentTransactions.forEach(transaction => {
+                const category = previousCategories.get(normalizeMerchantKey(transaction.description));
+                if (!category || transaction.category === category) return;
+
+                transaction.category = category;
+                registerSubcategory(category, transaction.subcategory);
+                learnMerchantRule(transaction.description, category, transaction.subcategory || '');
+                updateFutureMerchantCategories(transaction, category, currentMonthKey);
+                updatedCount++;
+            });
+
+            if (updatedCount) {
+                saveState();
+                renderMonthView(currentMonthKey);
+                renderSidebar();
+            }
+            showToast(
+                updatedCount
+                    ? `${updatedCount} lançamento(s) atualizado(s) usando a fatura ${MONTH_NAMES[state.invoices[previousInvoiceKey].month] || state.invoices[previousInvoiceKey].month} ${state.invoices[previousInvoiceKey].year}.`
+                    : 'Não foram encontradas compras correspondentes com categorias diferentes.',
+                updatedCount ? 'success' : 'info'
+            );
+        }
+
+        function updateTransactionSubcategory(invoiceKey, txId, subcategory) {
+            if (!invoiceKey || !state.invoices[invoiceKey]) {
                 showToast('Não foi possível atualizar a subcategoria.', 'error');
                 return;
             }
 
-            const transaction = state.invoices[currentMonthKey].transactions.find(t => t.id === txId);
+            const transaction = state.invoices[invoiceKey].transactions.find(t => t.id === txId);
             const normalizedSubcategory = (subcategory || '').trim();
             if (
                 !transaction ||
                 (normalizedSubcategory && !getSubcategoryList(transaction.category).includes(normalizedSubcategory))
             ) {
                 showToast('Lançamento ou subcategoria não encontrado.', 'error');
-                renderMonthView(currentMonthKey);
+                if (currentView === 'transactions') renderAllTransactionsView();
+                else renderMonthView(currentMonthKey);
                 return;
             }
 
             transaction.subcategory = normalizedSubcategory;
             learnMerchantRule(transaction.description, transaction.category, normalizedSubcategory);
             saveState();
-            renderMonthTable();
+            if (currentView === 'transactions') renderAllTransactionsView();
+            else renderMonthTable();
             renderSidebar();
             showToast('Subcategoria atualizada!', 'success');
         }
@@ -2341,7 +2673,7 @@ Regras obrigatórias:
             document.getElementById('tx-date').value = `${currentMonthKey}-01`;
             document.getElementById('tx-amount').value = '';
             document.getElementById('tx-desc').value = '';
-            document.getElementById('tx-category').value = 'Outros';
+            document.getElementById('tx-category').value = state.defaultCategory || 'Outros';
             populateTxSubcategorySelect();
             document.getElementById('tx-type').value = 'À vista';
             document.getElementById('tx-inst-cur').value = '';
@@ -2441,9 +2773,14 @@ Regras obrigatórias:
                     const parsed = JSON.parse(e.target.result);
                     if (parsed && typeof parsed === 'object' && parsed.invoices) {
                         const hasSubcategories = parsed.subcategories && typeof parsed.subcategories === 'object' && !Array.isArray(parsed.subcategories);
+                        const categories = Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES];
+                        const defaultCategory = parsed.defaultCategory || 'Outros';
                         state = {
                             theme: parsed.theme || state.theme,
-                            categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES],
+                            categories,
+                            defaultCategory: categories.some(category => category.name === defaultCategory)
+                                ? defaultCategory
+                                : (categories.find(category => category.name === 'Outros')?.name || categories[0].name),
                             invoices: parsed.invoices || {},
                             merchantRules: parsed.merchantRules || {},
                             subcategories: hasSubcategories ? parsed.subcategories : {}
@@ -2466,6 +2803,7 @@ Regras obrigatórias:
         function confirmClearAllData() {
             state.invoices = {};
             state.categories = [...DEFAULT_CATEGORIES];
+            state.defaultCategory = 'Outros';
             state.merchantRules = {};
             state.subcategories = {};
             saveState();
