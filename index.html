@@ -875,6 +875,12 @@
             subcategories: {}
         };
 
+        function getSortedCategories() {
+            return [...state.categories].sort((a, b) =>
+                a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
+            );
+        }
+
         let currentView = 'dashboard';
         let currentMonthKey = null;
         let pendingImportTransactions = [];
@@ -1130,12 +1136,12 @@
 
         function openSubcategoriesModal(preferredCategory = '') {
             const categorySelect = document.getElementById('manage-subcategory-category');
-            categorySelect.innerHTML = state.categories.map(category =>
+            categorySelect.innerHTML = getSortedCategories().map(category =>
                 `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`
             ).join('');
             const selectedCategory = state.categories.some(category => category.name === preferredCategory)
                 ? preferredCategory
-                : (state.categories[0]?.name || '');
+                : (getSortedCategories()[0]?.name || '');
             categorySelect.value = selectedCategory;
             renderSubcategoriesModal();
             openModal('modal-subcategories');
@@ -2050,7 +2056,7 @@ Regras obrigatórias:
                     <td class="py-1 px-2.5 truncate max-w-[180px]" title="${t.description}">${t.description}</td>
                     <td class="py-1 px-2.5">
                         <select onchange="pendingImportTransactions[${idx}].category = this.value; learnMerchantRule(pendingImportTransactions[${idx}].description, this.value, pendingImportTransactions[${idx}].subcategory);" class="px-1.5 py-0.5 rounded-md bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 text-[11px]">
-                            ${state.categories.map(c => `<option value="${c.name}" ${c.name === t.category ? 'selected' : ''}>${c.name}</option>`).join('')}
+                            ${getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                         </select>
                     </td>
                     <td class="py-1 px-2.5 text-right font-semibold whitespace-nowrap ${t.amount < 0 ? 'text-emerald-500' : ''}">${formatBRL(t.amount)}</td>
@@ -2308,7 +2314,7 @@ Regras obrigatórias:
             // Populate Category Filter
             const catFilter = document.getElementById('filter-category');
             const prevVal = catFilter.value;
-            catFilter.innerHTML = `<option value="all">Todas as categorias</option>` + state.categories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+            catFilter.innerHTML = `<option value="all">Todas as categorias</option>` + getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
             catFilter.value = state.categories.some(c => c.name === prevVal) ? prevVal : 'all';
 
             // Month Category Chart
@@ -2443,7 +2449,7 @@ Regras obrigatórias:
                             class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-center text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             style="width:${classificationFieldWidth}px;background:${getCategoryColor(t.category)}22;color:${getCategoryColor(t.category)}"
                         >
-                            ${state.categories.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                            ${getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                         </select>
                         <select
                             aria-label="Alterar subcategoria de ${escapeHtml(t.description)}"
@@ -2488,7 +2494,7 @@ Regras obrigatórias:
             }).join('');
             monthFilter.value = invoiceKeys.includes(previousMonth) ? previousMonth : '';
 
-            categoryFilter.innerHTML = '<option value="">Todas as categorias</option>' + state.categories.map(category =>
+            categoryFilter.innerHTML = '<option value="">Todas as categorias</option>' + getSortedCategories().map(category =>
                 `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`
             ).join('');
             categoryFilter.value = state.categories.some(category => category.name === previousCategory) ? previousCategory : '';
@@ -2546,7 +2552,7 @@ Regras obrigatórias:
                                     class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-center text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                     style="width:${classificationFieldWidth}px;background:${getCategoryColor(transaction.category)}22;color:${getCategoryColor(transaction.category)}"
                                 >
-                                    ${state.categories.map(category => `<option value="${escapeHtml(category.name)}" ${category.name === transaction.category ? 'selected' : ''}>${escapeHtml(category.name)}</option>`).join('')}
+                                    ${getSortedCategories().map(category => `<option value="${escapeHtml(category.name)}" ${category.name === transaction.category ? 'selected' : ''}>${escapeHtml(category.name)}</option>`).join('')}
                                 </select>
                                 <select
                                     aria-label="Alterar subcategoria de ${escapeHtml(transaction.description)}"
@@ -2764,7 +2770,7 @@ Regras obrigatórias:
         function populateTxCategorySelect() {
             const sel = document.getElementById('tx-category');
             if (!sel) return;
-            sel.innerHTML = state.categories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+            sel.innerHTML = getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
         }
 
         function populateTxSubcategorySelect(selected = '') {
