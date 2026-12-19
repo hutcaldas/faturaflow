@@ -159,95 +159,12 @@
                         <i data-lucide="key-round" class="w-4 h-4"></i>
                         Configurar Chave (IA)
                     </button>
-                </div>
-            </div>
-
-            <!-- Months List -->
-            <div>
-                <div class="flex items-center justify-between px-3 mb-2">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Faturas Mensais</p>
-                    <span id="sidebar-month-count" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500">0</span>
-                </div>
-                <button onclick="createNextMonthPreview()" class="w-full mb-2 px-3 py-2 rounded-xl text-xs font-semibold border border-dashed border-amber-400/60 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 flex items-center justify-center gap-1.5 transition-colors">
-                    <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> Prévia do Próximo Mês
-                </button>
-                <div id="sidebar-months-list" class="space-y-1"></div>
-            </div>
-        </nav>
-
-        <!-- Sidebar Footer -->
-        <div class="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="exportBackupJSON()" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-surface-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors">
-                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar
-                </button>
-                <label class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-surface-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
-                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restaurar
-                    <input type="file" accept="application/json" class="hidden" onchange="importBackupJSON(event)">
-                </label>
-            </div>
-            <button onclick="toggleTheme()" class="w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 flex items-center justify-center gap-2 transition-colors">
-                <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
-                <span id="theme-label">Modo Claro</span>
-            </button>
-        </div>
-    </aside>
-
-    <!-- Toast Container -->
-    <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- AUTH OVERLAY (LOGIN / CADASTRO) -->
-    <div id="auth-overlay" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-100 dark:bg-surface-950 p-4">
-        <div class="w-full max-w-md bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 fade-in">
-            <div class="flex flex-col items-center text-center mb-6">
-                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 mb-3">
-                    <i data-lucide="wallet" class="w-7 h-7"></i>
-                </div>
-                <h1 class="font-bold text-2xl tracking-tight">Fatura<span class="text-indigo-500">Flow</span></h1>
-                <p id="auth-subtitle" class="text-sm text-slate-500 dark:text-slate-400 mt-1">Entre para acessar suas faturas na nuvem</p>
-            </div>
-
-            <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-surface-950 mb-5">
-                <button type="button" id="auth-tab-login" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-sm font-semibold bg-white dark:bg-surface-800 text-indigo-500 shadow-sm transition-all">Entrar</button>
-                <button type="button" id="auth-tab-register" onclick="switchAuthMode('register')" class="py-2 rounded-lg text-sm font-medium text-slate-500 transition-all">Criar conta</button>
-            </div>
-
-            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
-                <div>
-                    <label for="auth-email" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">E-mail</label>
-                    <input type="email" id="auth-email" required autocomplete="email" placeholder="voce@email.com" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
-                </div>
-                <div>
-                    <label for="auth-password" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Senha</label>
-                    <input type="password" id="auth-password" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
-                </div>
-                <p id="auth-error" class="hidden text-xs font-medium text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></p>
-                <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition-all">
-                    Entrar na minha conta
-                </button>
-            </form>
-            <p class="mt-5 text-[11px] text-center text-slate-400 flex items-center justify-center gap-1.5">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
-                Seus dados ficam salvos e sincronizados apenas na sua conta.
-            </p>
-        </div>
-    </div>
-
-    <!-- Main Content Area -->
-    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 overflow-x-hidden">
-
-        <!-- VIEW: DASHBOARD -->
-        <section id="view-dashboard" class="space-y-6 fade-in">
-            <!-- Header -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Dashboard Geral</h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">Visão consolidada de todas as suas faturas de cartão de crédito</p>
-                    <p id="last-update-dashboard" class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Último update: carregando...</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button onclick="openImportModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm w-fit">
-                        <i data-lucide="plus" class="w-4 h-4"></i> Nova Fatura
+                    <button onclick="openGithubSyncModal()" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="github" class="w-4 h-4"></i>
+                            Sincronizar (GitHub)
+                        </span>
+                        <span id="github-sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                     </button>
                 </div>
             </div>
@@ -957,6 +874,44 @@
         </div>
     </div>
 
+    <!-- MODAL: GITHUB GIST SYNC -->
+    <div id="modal-github-sync" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-lg flex items-center gap-2">
+                    <i data-lucide="github" class="w-5 h-5"></i>
+                    Sincronizar via GitHub Gist
+                </h3>
+                <button onclick="closeModal('modal-github-sync')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveGithubSyncConfig(event)" class="p-6 space-y-4">
+                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Cole seu <strong>Token (classic)</strong> com permissão <code>gist</code> e o <strong>ID do Gist privado</strong>. Os dados ficam salvos apenas no seu navegador e sincronizados diretamente com o seu GitHub.
+                </p>
+                <div>
+                    <label for="github-token-input" class="block text-xs font-medium text-slate-500 mb-1">GitHub Token</label>
+                    <input type="password" id="github-token-input" placeholder="ghp_..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="github-gist-id-input" class="block text-xs font-medium text-slate-500 mb-1">ID do Gist</label>
+                    <input type="text" id="github-gist-id-input" placeholder="Ex: a1b2c3d4e5f6g7h8i9j0" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                </div>
+                <p id="github-sync-status" class="text-[11px] text-slate-400"></p>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <button type="button" onclick="pullFromGithubGist(true)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-surface-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200">
+                        Baixar agora
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="disconnectGithubSync()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10">Desconectar</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Salvar e Sincronizar</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- APPLICATION JAVASCRIPT -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -1258,11 +1213,159 @@
 
         function saveState() {
             try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
                 if (typeof window.saveCloudState === 'function') {
                     window.saveCloudState(state);
                 }
+                scheduleGithubPush();
             } catch (e) {
                 console.error('Erro ao salvar estado:', e);
+            }
+        }
+
+        // --- GitHub Gist Sync ---
+        const GITHUB_TOKEN_KEY = 'faturaflow_github_token';
+        const GITHUB_GIST_KEY = 'faturaflow_github_gist_id';
+        const GITHUB_GIST_FILENAME = 'faturaflow_db.json';
+        let githubPushTimer = null;
+
+        function getGithubConfig() {
+            return {
+                token: (localStorage.getItem(GITHUB_TOKEN_KEY) || '').trim(),
+                gistId: (localStorage.getItem(GITHUB_GIST_KEY) || '').trim()
+            };
+        }
+
+        function updateGithubSyncDot() {
+            const dot = document.getElementById('github-sync-dot');
+            const { token, gistId } = getGithubConfig();
+            if (!dot) return;
+            dot.className = (token && gistId)
+                ? 'w-2 h-2 rounded-full bg-emerald-500'
+                : 'w-2 h-2 rounded-full bg-slate-400';
+        }
+
+        function openGithubSyncModal() {
+            const { token, gistId } = getGithubConfig();
+            document.getElementById('github-token-input').value = token;
+            document.getElementById('github-gist-id-input').value = gistId;
+            const status = document.getElementById('github-sync-status');
+            if (status) {
+                status.textContent = (token && gistId)
+                    ? 'Conectado ao Gist. As alterações são enviadas automaticamente.'
+                    : 'Não conectado. Preencha os campos acima para ativar.';
+            }
+            openModal('modal-github-sync');
+        }
+
+        async function saveGithubSyncConfig(event) {
+            event.preventDefault();
+            const token = (document.getElementById('github-token-input').value || '').trim();
+            const gistId = (document.getElementById('github-gist-id-input').value || '').trim();
+            if (!token || !gistId) {
+                showToast('Preencha o Token e o ID do Gist.', 'error');
+                return;
+            }
+            localStorage.setItem(GITHUB_TOKEN_KEY, token);
+            localStorage.setItem(GITHUB_GIST_KEY, gistId);
+            updateGithubSyncDot();
+            const pulled = await pullFromGithubGist(false);
+            if (!pulled) {
+                await pushToGithubGist(true);
+            }
+            closeModal('modal-github-sync');
+        }
+
+        function disconnectGithubSync() {
+            localStorage.removeItem(GITHUB_TOKEN_KEY);
+            localStorage.removeItem(GITHUB_GIST_KEY);
+            updateGithubSyncDot();
+            closeModal('modal-github-sync');
+            showToast('Sincronização com GitHub desconectada.', 'info');
+        }
+
+        function scheduleGithubPush() {
+            const { token, gistId } = getGithubConfig();
+            if (!token || !gistId) return;
+            if (githubPushTimer) clearTimeout(githubPushTimer);
+            githubPushTimer = setTimeout(() => pushToGithubGist(false), 600);
+        }
+
+        async function pushToGithubGist(notify = false) {
+            const { token, gistId } = getGithubConfig();
+            if (!token || !gistId) return;
+            try {
+                const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        files: {
+                            [GITHUB_GIST_FILENAME]: {
+                                content: JSON.stringify(state, null, 2)
+                            }
+                        }
+                    })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                if (notify) showToast('Dados enviados para o GitHub Gist!', 'success');
+            } catch (e) {
+                console.error('Erro ao enviar para o GitHub Gist:', e);
+                showToast('Erro ao salvar no GitHub Gist. Verifique Token/ID.', 'error');
+            }
+        }
+
+        async function pullFromGithubGist(notify = false) {
+            const { token, gistId } = getGithubConfig();
+            if (!token || !gistId) {
+                if (notify) showToast('Configure o Token e o ID do Gist primeiro.', 'error');
+                return false;
+            }
+            try {
+                const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/vnd.github+json'
+                    }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const file = data.files?.[GITHUB_GIST_FILENAME] || Object.values(data.files || {})[0];
+                if (!file || !file.content) return false;
+                const parsed = JSON.parse(file.content);
+                if (parsed && typeof parsed === 'object' && parsed.invoices && Object.keys(parsed.invoices).length >= 0) {
+                    const hasSubcategories = parsed.subcategories && typeof parsed.subcategories === 'object' && !Array.isArray(parsed.subcategories);
+                    const categories = Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES];
+                    const defaultCategory = parsed.defaultCategory || 'Outros';
+                    state = {
+                        theme: parsed.theme || state.theme,
+                        categories,
+                        defaultCategory: categories.some(category => category.name === defaultCategory)
+                            ? defaultCategory
+                            : (categories.find(category => category.name === 'Outros')?.name || categories[0].name),
+                        invoices: parsed.invoices || {},
+                        merchantRules: parsed.merchantRules || {},
+                        subcategories: hasSubcategories ? parsed.subcategories : {}
+                    };
+                    if (!hasSubcategories) migrateSubcategoriesFromExistingData();
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                    syncFuturePreviews();
+                    applyTheme();
+                    renderSidebar();
+                    if (currentView === 'dashboard') renderDashboard();
+                    else if (currentView === 'month' && currentMonthKey && state.invoices[currentMonthKey]) renderMonthView(currentMonthKey);
+                    else if (currentView === 'transactions') renderAllTransactionsView();
+                    if (notify) showToast('Dados baixados do GitHub Gist!', 'success');
+                    return true;
+                }
+                return false;
+            } catch (e) {
+                console.error('Erro ao baixar do GitHub Gist:', e);
+                if (notify) showToast('Erro ao baixar do GitHub Gist. Verifique Token/ID.', 'error');
+                return false;
             }
         }
 
@@ -3784,6 +3887,7 @@ Regras obrigatórias:
             }
 
             if (window.lucide) lucide.createIcons();
+            updateGithubSyncDot();
             const applyLoadedState = (parsed) => {
                 if (parsed && typeof parsed === 'object') {
                     const hasSubcategories = parsed.subcategories && typeof parsed.subcategories === 'object' && !Array.isArray(parsed.subcategories);
@@ -3820,6 +3924,7 @@ Regras obrigatórias:
                             // Primeira vez na nuvem: tenta migrar se houver algo local
                             loadState();
                             applyLoadedState(state);
+                            pullFromGithubGist(false);
                             if (isNewUser) saveState();
                         }
                     },
@@ -3830,6 +3935,7 @@ Regras obrigatórias:
             } else {
                 loadState();
                 applyLoadedState(state);
+                pullFromGithubGist(false);
             }
         });
     </script>
