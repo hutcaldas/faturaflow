@@ -476,7 +476,10 @@
                             <h3 class="font-bold text-base">Maiores gastos do mês</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400">Top 5 lançamentos por valor</p>
                         </div>
-                        <i data-lucide="trophy" class="w-5 h-5 text-amber-500"></i>
+                        <div class="flex shrink-0 items-center gap-2">
+                            <span id="month-top-expenses-total" class="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-600 dark:text-amber-400">R$ 0,00</span>
+                            <i data-lucide="trophy" class="w-5 h-5 text-amber-500"></i>
+                        </div>
                     </div>
                     <div id="month-top-expenses" class="space-y-2"></div>
                 </div>
@@ -2512,6 +2515,9 @@ Regras obrigatórias:
             const topExpenses = [...spending]
                 .sort((a, b) => Number(b.amount) - Number(a.amount) || String(a.date).localeCompare(String(b.date)))
                 .slice(0, 5);
+            document.getElementById('month-top-expenses-total').textContent = formatBRL(
+                topExpenses.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0)
+            );
             topExpensesElement.innerHTML = topExpenses.length
                 ? topExpenses.map((transaction, index) => `
                     <div class="flex items-center gap-3 rounded-xl bg-slate-50 dark:bg-surface-950 px-3 py-2.5">
