@@ -976,7 +976,23 @@
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'faturaflow-app';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        // 👇 COLE AQUI A CONFIGURAÇÃO DO SEU PROJETO FIREBASE PARA ATIVAR LOGIN E NUVEM NO GITHUB/CELULAR:
+        const MANUAL_FIREBASE_CONFIG = null;
+        /* Exemplo de como deve ficar:
+        const MANUAL_FIREBASE_CONFIG = {
+            apiKey: "SUA_API_KEY",
+            authDomain: "seu-projeto.firebaseapp.com",
+            projectId: "seu-projeto",
+            storageBucket: "seu-projeto.firebasestorage.app",
+            messagingSenderId: "000000000000",
+            appId: "1:000000000000:web:xxxxxxxxxxxx"
+        };
+        */
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : MANUAL_FIREBASE_CONFIG;
 
         let firebaseApp = null;
         let auth = null;
@@ -2591,6 +2607,7 @@ Regras obrigatórias:
 
         function renderDashboard() {
             const keys = Object.keys(state.invoices).sort();
+            const closedKeys = keys.filter(k => !state.invoices[k].isPreview);
             const emptyEl = document.getElementById('dashboard-empty');
             const contentEl = document.getElementById('dashboard-content');
 
@@ -2609,7 +2626,10 @@ Regras obrigatórias:
             let futureInstallmentsTotal = 0;
             const subscriptionCategory = state.categories.find(category => /assinatur/i.test(category.name))?.name || 'Assinaturas';
 
-            keys.forEach(k => {
+            // Usa apenas as faturas fechadas para calcular o histórico (total e médias)
+            const historyKeys = closedKeys.length > 0 ? closedKeys : keys;
+
+            historyKeys.forEach(k => {
                 const inv = state.invoices[k];
                 const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
                 monthlyTotals.push({ key: k, label: `${(MONTH_NAMES[inv.month] || inv.month).slice(0, 3)}/${inv.year.slice(-2)}`, total });
@@ -2621,18 +2641,26 @@ Regras obrigatórias:
                     if (t.amount > 0) {
                         catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
                     }
+                });
+            });
+
+            // Calcula o Comprometido Futuro olhando APENAS para a última fatura fechada
+            const latestClosedKey = historyKeys[historyKeys.length - 1];
+            const latestClosedInv = state.invoices[latestClosedKey];
+            if (latestClosedInv && Array.isArray(latestClosedInv.transactions)) {
+                latestClosedInv.transactions.forEach(t => {
                     if (t.type === 'Parcelado' && t.installmentCurrent && t.installmentTotal && t.installmentTotal > t.installmentCurrent) {
                         futureInstallmentsTotal += t.amount * (t.installmentTotal - t.installmentCurrent);
                     }
                 });
-            });
+            }
 
-            const avg = grandTotal / keys.length;
-            const avgWithoutSubscriptions = nonSubscriptionTotal / keys.length;
+            const avg = grandTotal / historyKeys.length;
+            const avgWithoutSubscriptions = nonSubscriptionTotal / historyKeys.length;
             const topCatEntry = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
 
             document.getElementById('kpi-total-period').textContent = formatBRL(grandTotal);
-            document.getElementById('kpi-months-sub').textContent = `${keys.length} ${keys.length === 1 ? 'fatura importada' : 'faturas importadas'}`;
+            document.getElementById('kpi-months-sub').textContent = `${historyKeys.length} ${historyKeys.length === 1 ? 'fatura fechada' : 'faturas fechadas'}`;
             document.getElementById('kpi-monthly-avg').textContent = formatBRL(avg);
             document.getElementById('kpi-top-cat').textContent = topCatEntry ? topCatEntry[0] : '-';
             document.getElementById('kpi-top-cat-val').textContent = topCatEntry ? `${formatBRL(topCatEntry[1])} (${((topCatEntry[1] / (grandTotal || 1)) * 100).toFixed(1)}%)` : 'R$ 0,00 (0%)';
@@ -2698,7 +2726,7 @@ Regras obrigatórias:
             if (chartInstances.projection) chartInstances.projection.destroy();
             const projCtx = document.getElementById('chart-projection');
             if (projCtx) {
-                const lastInv = state.invoices[keys[keys.length - 1]];
+                const lastInv = state.invoices[latestClosedKey];
                 const projection = buildFutureProjection(lastInv, avgWithoutSubscriptions, subscriptionCategory);
 
                 chartInstances.projection = new Chart(projCtx, {
