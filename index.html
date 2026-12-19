@@ -396,9 +396,12 @@
                             <h3 class="font-bold text-base mb-1">Gastos por Subcategoria</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400">Até 8 maiores, por valor</p>
                         </div>
-                        <select id="month-subcategory-filter" aria-label="Filtrar gráfico por categoria" onchange="renderMonthSubcategoryChart()" class="max-w-48 px-2.5 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
-                            <option value="all">Todas as categorias</option>
-                        </select>
+                        <div class="flex shrink-0 items-center gap-2">
+                            <span id="month-subcategory-category-total" class="rounded-full bg-indigo-500/10 px-2.5 py-1 text-xs font-bold text-indigo-600 dark:text-indigo-400">R$ 0,00</span>
+                            <select id="month-subcategory-filter" aria-label="Filtrar gráfico por categoria" onchange="renderMonthSubcategoryChart()" class="max-w-48 px-2.5 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                <option value="all">Todas as categorias</option>
+                            </select>
+                        </div>
                     </div>
                     <div id="month-subcategory-chart-wrap" class="h-56 relative">
                         <canvas id="chart-month-subcategories"></canvas>
@@ -2489,7 +2492,12 @@ Regras obrigatórias:
 
             const selectedCategory = filter.value;
             const totals = new Map();
-            getMonthSpendingTransactions(invoice).forEach(transaction => {
+            const spending = getMonthSpendingTransactions(invoice);
+            const categoryTotal = spending
+                .filter(transaction => selectedCategory === 'all' || transaction.category === selectedCategory)
+                .reduce((sum, transaction) => sum + (Number(transaction.amount) || 0), 0);
+            document.getElementById('month-subcategory-category-total').textContent = formatBRL(categoryTotal);
+            spending.forEach(transaction => {
                 if (selectedCategory !== 'all' && transaction.category !== selectedCategory) return;
                 const subcategory = String(transaction.subcategory || '').trim() || 'Sem subcategoria';
                 const key = `${transaction.category}\u0000${subcategory}`;
