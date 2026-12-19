@@ -462,12 +462,18 @@
                                 <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('date')">
                                     Data <span id="sort-icon-date" class="ml-1">↑</span>
                                 </th>
-                                <th class="py-2 px-3 text-center">Dia</th>
+                                <th class="py-2 px-3 text-center cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('weekday')">
+                                    Dia <span id="sort-icon-weekday" class="ml-1">↕</span>
+                                </th>
                                 <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('description')">
                                     Estabelecimento / Descrição <span id="sort-icon-description" class="ml-1">↕</span>
                                 </th>
-                                <th class="py-2 px-3 text-center">Categoria / Subcategoria</th>
-                                <th class="py-2 px-3">Tipo / Parcela</th>
+                                <th class="py-2 px-3 text-center cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('category')">
+                                    Categoria / Subcategoria <span id="sort-icon-category" class="ml-1">↕</span>
+                                </th>
+                                <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('type')">
+                                    Tipo / Parcela <span id="sort-icon-type" class="ml-1">↕</span>
+                                </th>
                                 <th class="py-2 px-3 text-right cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('amount')">
                                     Valor <span id="sort-icon-amount" class="ml-1">↕</span>
                                 </th>
@@ -2350,9 +2356,41 @@ Regras obrigatórias:
                 sortConfig.dir = sortConfig.dir === 'asc' ? 'desc' : 'asc';
             } else {
                 sortConfig.key = key;
-                sortConfig.dir = key === 'description' ? 'asc' : 'desc';
+                sortConfig.dir = key === 'amount' ? 'desc' : 'asc';
             }
             renderMonthTable();
+        }
+
+        function compareMonthTransactions(a, b) {
+            let comparison = 0;
+            switch (sortConfig.key) {
+                case 'date':
+                    comparison = String(a.date).localeCompare(String(b.date));
+                    break;
+                case 'weekday':
+                    comparison = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(a.date))
+                        - ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(b.date));
+                    break;
+                case 'description':
+                    comparison = String(a.description || '').localeCompare(String(b.description || ''), 'pt-BR', { sensitivity: 'base' });
+                    break;
+                case 'category':
+                    comparison = String(a.category || '').localeCompare(String(b.category || ''), 'pt-BR', { sensitivity: 'base' })
+                        || String(a.subcategory || '').localeCompare(String(b.subcategory || ''), 'pt-BR', { sensitivity: 'base' });
+                    break;
+                case 'type': {
+                    const typeA = `${a.type || ''}${a.installmentTotal ? ` (${a.installmentCurrent}/${a.installmentTotal})` : ''}`;
+                    const typeB = `${b.type || ''}${b.installmentTotal ? ` (${b.installmentCurrent}/${b.installmentTotal})` : ''}`;
+                    comparison = typeA.localeCompare(typeB, 'pt-BR', { sensitivity: 'base' });
+                    break;
+                }
+                case 'amount':
+                    comparison = (Number(a.amount) || 0) - (Number(b.amount) || 0);
+                    break;
+            }
+
+            if (comparison) return sortConfig.dir === 'asc' ? comparison : -comparison;
+            return String(a.date).localeCompare(String(b.date));
         }
 
         function renderMonthTable() {
@@ -2374,13 +2412,9 @@ Regras obrigatórias:
                 return true;
             });
 
-            filtered.sort((a, b) => {
-                let va = a[sortConfig.key], vb = b[sortConfig.key];
-                if (sortConfig.key === 'amount') return sortConfig.dir === 'asc' ? va - vb : vb - va;
-                return sortConfig.dir === 'asc' ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
-            });
+            filtered.sort(compareMonthTransactions);
 
-            ['date', 'description', 'amount'].forEach(key => {
+            ['date', 'weekday', 'description', 'category', 'type', 'amount'].forEach(key => {
                 const icon = document.getElementById(`sort-icon-${key}`);
                 if (icon) icon.textContent = sortConfig.key === key ? (sortConfig.dir === 'asc' ? '↑' : '↓') : '↕';
             });
