@@ -455,6 +455,7 @@
                                 <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('date')">
                                     Data <span id="sort-icon-date" class="ml-1">↑</span>
                                 </th>
+                                <th class="py-2 px-3 text-center">Dia</th>
                                 <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('description')">
                                     Estabelecimento / Descrição <span id="sort-icon-description" class="ml-1">↕</span>
                                 </th>
@@ -1159,6 +1160,21 @@
             if (!isoDate || !isoDate.includes('-')) return isoDate || '-';
             const [y, m, d] = isoDate.split('-');
             return `${d}/${m}/${y}`;
+        }
+
+        function getWeekdayAbbreviation(isoDate) {
+            const match = String(isoDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (!match) return '-';
+
+            const [, year, month, day] = match;
+            const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+            if (
+                date.getUTCFullYear() !== Number(year) ||
+                date.getUTCMonth() !== Number(month) - 1 ||
+                date.getUTCDate() !== Number(day)
+            ) return '-';
+
+            return ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'][date.getUTCDay()];
         }
 
         function getCategoryColor(name) {
@@ -2185,13 +2201,14 @@ Regras obrigatórias:
 
             const tbody = document.getElementById('transactions-table-body');
             if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">Nenhum lançamento encontrado com os filtros atuais.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">Nenhum lançamento encontrado com os filtros atuais.</td></tr>';
                 return;
             }
 
             tbody.innerHTML = filtered.map(t => `
                 <tr class="hover:bg-slate-50 dark:hover:bg-surface-850/60 transition-colors">
                     <td class="py-1.5 px-3 whitespace-nowrap text-slate-500 dark:text-slate-400">${formatDateBR(t.date)}</td>
+                    <td class="py-1.5 px-3 whitespace-nowrap text-center font-medium text-slate-500 dark:text-slate-400">${getWeekdayAbbreviation(t.date)}</td>
                     <td class="py-1.5 px-3 font-medium truncate max-w-[320px]" title="${t.description}${t.notes ? ' — ' + t.notes : ''}">${t.description}${t.notes ? ` <span class="text-[11px] text-slate-400 font-normal">• ${t.notes}</span>` : ''}</td>
                     <td class="py-1.5 px-3 whitespace-nowrap text-center">
                         <div class="flex flex-col items-center justify-center gap-1">
