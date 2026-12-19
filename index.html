@@ -315,7 +315,7 @@
                                 <i data-lucide="telescope" class="w-4 h-4 text-indigo-500"></i>
                                 Projeção de Gastos Futuros (Próximos 6 Meses)
                             </h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Combina parcelas já comprometidas + estimativa de gastos à vista/recorrentes (média).</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Combina parcelas ativas, assinaturas da fatura mais recente e estimativa de outros gastos (60% da média sem assinaturas).</p>
                         </div>
                     </div>
                     <div class="h-64 relative">
@@ -2199,6 +2199,37 @@ Regras obrigatórias:
         }
 
         // --- Dashboard Rendering ---
+        function buildFutureProjection(lastInvoice, avgWithoutSubscriptions, subscriptionCategory) {
+            let year = parseInt(lastInvoice.year, 10);
+            let month = parseInt(lastInvoice.month, 10);
+            const projection = {
+                labels: [],
+                installments: [],
+                subscriptions: [],
+                otherSpending: []
+            };
+            const monthlySubscriptions = lastInvoice.transactions
+                .filter(transaction => transaction.category === subscriptionCategory && transaction.amount > 0)
+                .reduce((sum, transaction) => sum + transaction.amount, 0);
+
+            for (let monthOffset = 1; monthOffset <= 6; monthOffset++) {
+                month++;
+                if (month > 12) { month = 1; year++; }
+                projection.labels.push(`${(MONTH_NAMES[String(month).padStart(2, '0')] || month).slice(0, 3)}/${String(year).slice(-2)}`);
+                let installmentTotal = 0;
+                lastInvoice.transactions.forEach(transaction => {
+                    if (transaction.type === 'Parcelado' && transaction.installmentCurrent && transaction.installmentTotal) {
+                        const remaining = transaction.installmentTotal - transaction.installmentCurrent;
+                        if (monthOffset <= remaining) installmentTotal += transaction.amount;
+                    }
+                });
+                projection.installments.push(installmentTotal);
+                projection.subscriptions.push(monthlySubscriptions);
+                projection.otherSpending.push(Math.max(0, avgWithoutSubscriptions * 0.6));
+            }
+            return projection;
+        }
+
         function renderDashboard() {
             const keys = Object.keys(state.invoices).sort();
             const emptyEl = document.getElementById('dashboard-empty');
@@ -2215,13 +2246,18 @@ Regras obrigatórias:
             const monthlyTotals = [];
             const catTotals = {};
             let grandTotal = 0;
+            let nonSubscriptionTotal = 0;
             let futureInstallmentsTotal = 0;
+            const subscriptionCategory = state.categories.find(category => /assinatur/i.test(category.name))?.name || 'Assinaturas';
 
             keys.forEach(k => {
                 const inv = state.invoices[k];
                 const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
                 monthlyTotals.push({ key: k, label: `${(MONTH_NAMES[inv.month] || inv.month).slice(0, 3)}/${inv.year.slice(-2)}`, total });
                 grandTotal += total;
+                nonSubscriptionTotal += inv.transactions
+                    .filter(transaction => transaction.category !== subscriptionCategory)
+                    .reduce((sum, transaction) => sum + transaction.amount, 0);
                 inv.transactions.forEach(t => {
                     if (t.amount > 0) {
                         catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
@@ -2233,6 +2269,7 @@ Regras obrigatórias:
             });
 
             const avg = grandTotal / keys.length;
+            const avgWithoutSubscriptions = nonSubscriptionTotal / keys.length;
             const topCatEntry = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
 
             document.getElementById('kpi-total-period').textContent = formatBRL(grandTotal);
@@ -2303,33 +2340,16 @@ Regras obrigatórias:
             const projCtx = document.getElementById('chart-projection');
             if (projCtx) {
                 const lastInv = state.invoices[keys[keys.length - 1]];
-                let [lastY, lastM] = [parseInt(lastInv.year, 10), parseInt(lastInv.month, 10)];
-                const projLabels = [];
-                const projInstallments = [];
-                const projVariable = [];
-
-                for (let i = 1; i <= 6; i++) {
-                    lastM++;
-                    if (lastM > 12) { lastM = 1; lastY++; }
-                    projLabels.push(`${(MONTH_NAMES[String(lastM).padStart(2, '0')] || lastM).slice(0, 3)}/${String(lastY).slice(-2)}`);
-                    let instSum = 0;
-                    lastInv.transactions.forEach(t => {
-                        if (t.type === 'Parcelado' && t.installmentCurrent && t.installmentTotal) {
-                            const remaining = t.installmentTotal - t.installmentCurrent;
-                            if (i <= remaining) instSum += t.amount;
-                        }
-                    });
-                    projInstallments.push(instSum);
-                    projVariable.push(Math.max(0, avg * 0.6));
-                }
+                const projection = buildFutureProjection(lastInv, avgWithoutSubscriptions, subscriptionCategory);
 
                 chartInstances.projection = new Chart(projCtx, {
                     type: 'bar',
                     data: {
-                        labels: projLabels,
+                        labels: projection.labels,
                         datasets: [
-                            { label: 'Parcelas Comprometidas', data: projInstallments, backgroundColor: '#f59e0b', borderRadius: 6 },
-                            { label: 'Estimativa Recorrente/À vista', data: projVariable, backgroundColor: '#6366f1', borderRadius: 6 }
+                            { label: 'Parcelas Comprometidas', data: projection.installments, backgroundColor: '#f59e0b', borderRadius: 6 },
+                            { label: 'Assinaturas', data: projection.subscriptions, backgroundColor: '#a855f7', borderRadius: 6 },
+                            { label: 'Estimativa de Outros Gastos', data: projection.otherSpending, backgroundColor: '#6366f1', borderRadius: 6 }
                         ]
                     },
                     options: {
