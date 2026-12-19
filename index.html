@@ -82,23 +82,46 @@
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
         }
+        /* Ajustes de usabilidade e toque no celular */
+        body {
+            overflow-x: hidden;
+        }
+        button, a, select, label {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .pb-safe {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        @media (max-width: 639px) {
+            input[type="text"],
+            input[type="search"],
+            input[type="number"],
+            input[type="email"],
+            input[type="password"],
+            input[type="date"],
+            textarea {
+                font-size: 16px !important;
+            }
+        }
     </style>
 </head>
-<body class="font-sans antialiased min-h-screen flex flex-col lg:flex-row transition-colors duration-200">
+<body class="font-sans antialiased min-h-screen flex flex-col lg:flex-row transition-colors duration-200 overflow-x-hidden">
 
     <!-- Mobile Header -->
-    <header class="lg:hidden flex items-center justify-between px-4 py-3 bg-white dark:bg-surface-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
-        <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
-                <i data-lucide="credit-card" class="w-5 h-5"></i>
+    <header class="lg:hidden flex items-center justify-between px-3.5 py-2.5 bg-white/95 dark:bg-surface-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20 shrink-0">
+                <i data-lucide="credit-card" class="w-4 h-4"></i>
             </div>
-            <span class="font-bold text-lg tracking-tight">Fatura<span class="text-indigo-500">Flow</span></span>
+            <span class="font-bold text-lg tracking-tight truncate">Fatura<span class="text-indigo-500">Flow</span></span>
         </div>
-        <div class="flex items-center gap-2">
-            <button onclick="openImportModal()" class="p-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm" title="Importar Fatura">
-                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="openGithubSyncModal()" class="relative p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800" title="Sincronizar (GitHub)">
+                <i data-lucide="github" class="w-5 h-5"></i>
+                <span id="github-sync-dot-mobile" class="w-2 h-2 rounded-full bg-slate-400 absolute top-1.5 right-1.5 ring-2 ring-white dark:ring-surface-900"></span>
             </button>
-            <button onclick="toggleSidebar()" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800">
+            <button onclick="toggleSidebar()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800" title="Menu e Faturas">
                 <i data-lucide="menu" class="w-5 h-5"></i>
             </button>
         </div>
@@ -210,26 +233,26 @@
     </aside>
 
     <!-- Main Content Area -->
-    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+    <main class="flex-1 min-w-0 px-3.5 pt-4 pb-24 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
         <!-- VIEW: DASHBOARD -->
-        <section id="view-dashboard" class="space-y-6 fade-in">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section id="view-dashboard" class="space-y-4 sm:space-y-6 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                 <div>
-                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Dashboard Geral</h2>
-                    <p id="last-update-dashboard" class="text-sm text-slate-500 dark:text-slate-400">Visão consolidada das suas faturas de cartão de crédito</p>
+                    <h2 class="text-xl sm:text-3xl font-bold tracking-tight">Dashboard Geral</h2>
+                    <p id="last-update-dashboard" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Visão consolidada das suas faturas de cartão de crédito</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="createNextMonthPreview()" class="px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-sm font-semibold flex items-center gap-2 transition-colors">
-                        <i data-lucide="calendar-plus" class="w-4 h-4"></i> Gerar Prévias
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                    <button onclick="createNextMonthPreview()" class="px-3 py-2.5 sm:px-4 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition-colors">
+                        <i data-lucide="calendar-plus" class="w-4 h-4 shrink-0"></i> Gerar Prévias
                     </button>
-                    <button onclick="openImportModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm">
-                        <i data-lucide="file-up" class="w-4 h-4"></i> Importar Fatura
+                    <button onclick="openImportModal()" class="px-3 py-2.5 sm:px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm">
+                        <i data-lucide="file-up" class="w-4 h-4 shrink-0"></i> Importar Fatura
                     </button>
                 </div>
             </div>
 
             <!-- Empty State -->
-            <div id="dashboard-empty" class="hidden bg-white dark:bg-surface-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-10 text-center space-y-4">
+            <div id="dashboard-empty" class="hidden bg-white dark:bg-surface-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-6 sm:p-10 text-center space-y-4">
                 <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto">
                     <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
                 </div>
@@ -248,107 +271,107 @@
             </div>
 
             <!-- Dashboard Data Content -->
-            <div id="dashboard-content" class="space-y-6">
+            <div id="dashboard-content" class="space-y-4 sm:space-y-6">
                 <!-- KPI Cards -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total no Período</span>
-                            <div class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
-                                <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+                <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
+                            <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Total no Período</span>
+                            <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="dollar-sign" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
                             </div>
                         </div>
-                        <p id="kpi-total-period" class="text-2xl font-bold tracking-tight">R$ 0,00</p>
-                        <p id="kpi-months-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 faturas importadas</p>
+                        <p id="kpi-total-period" class="text-lg sm:text-2xl font-bold tracking-tight truncate">R$ 0,00</p>
+                        <p id="kpi-months-sub" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">0 faturas importadas</p>
                     </div>
 
-                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Média Mensal</span>
-                            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-                                <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
+                            <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Média Mensal</span>
+                            <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="trending-up" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
                             </div>
                         </div>
-                        <p id="kpi-monthly-avg" class="text-2xl font-bold tracking-tight">R$ 0,00</p>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Baseado nos meses fechados</p>
+                        <p id="kpi-monthly-avg" class="text-lg sm:text-2xl font-bold tracking-tight truncate">R$ 0,00</p>
+                        <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">Baseado nos meses fechados</p>
                     </div>
 
-                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Maior Categoria</span>
-                            <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
-                                <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
+                            <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Maior Categoria</span>
+                            <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="pie-chart" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
                             </div>
                         </div>
-                        <p id="kpi-top-cat" class="text-xl font-bold tracking-tight truncate">-</p>
-                        <p id="kpi-top-cat-val" class="text-xs text-slate-500 dark:text-slate-400 mt-1">R$ 0,00 (0%)</p>
+                        <p id="kpi-top-cat" class="text-base sm:text-xl font-bold tracking-tight truncate">-</p>
+                        <p id="kpi-top-cat-val" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">R$ 0,00 (0%)</p>
                     </div>
 
-                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Comprometido Futuro</span>
-                            <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
-                                <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3">
+                            <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Comprometido</span>
+                            <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="calendar-clock" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
                             </div>
                         </div>
-                        <p id="kpi-future-installments" class="text-2xl font-bold tracking-tight">R$ 0,00</p>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Parcelas pendentes nos próx. meses</p>
+                        <p id="kpi-future-installments" class="text-lg sm:text-2xl font-bold tracking-tight truncate">R$ 0,00</p>
+                        <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">Parcelas futuras</p>
                     </div>
                 </div>
 
                 <!-- Charts Grid -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
                     <!-- Monthly Evolution Chart -->
-                    <div class="lg:col-span-2 bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                        <div class="flex items-center justify-between mb-4">
+                    <div class="lg:col-span-2 bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3 sm:mb-4">
                             <div>
-                                <h3 class="font-bold text-base">Evolução Mensal</h3>
+                                <h3 class="font-bold text-sm sm:text-base">Evolução Mensal</h3>
                                 <p class="text-xs text-slate-500 dark:text-slate-400">Total gasto por mês fechado</p>
                             </div>
                         </div>
-                        <div class="h-72 relative">
+                        <div class="h-56 sm:h-72 relative">
                             <canvas id="chart-monthly-evolution"></canvas>
                         </div>
                     </div>
 
                     <!-- Category Distribution Chart -->
-                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                        <div class="flex items-start justify-between gap-2 mb-4">
+                    <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                        <div class="flex items-start justify-between gap-2 mb-3 sm:mb-4">
                             <div>
-                                <h3 class="font-bold text-base">Distribuição por Categoria</h3>
+                                <h3 class="font-bold text-sm sm:text-base">Distribuição por Categoria</h3>
                                 <p class="text-xs text-slate-500 dark:text-slate-400">Acumulado do período</p>
                             </div>
                             <button onclick="openCategoriesModal()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500/20 transition-colors shrink-0">
                                 + Categorias
                             </button>
                         </div>
-                        <div class="h-60 relative flex items-center justify-center">
+                        <div class="h-52 sm:h-60 relative flex items-center justify-center">
                             <canvas id="chart-overall-categories"></canvas>
                         </div>
-                        <div id="overall-category-legend" class="mt-4 space-y-2 max-h-36 overflow-y-auto pr-1 text-xs"></div>
+                        <div id="overall-category-legend" class="mt-3 sm:mt-4 space-y-2 max-h-40 sm:max-h-36 overflow-y-auto pr-1 text-xs"></div>
                     </div>
                 </div>
 
                 <!-- Future Projections Card -->
-                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 sm:mb-4">
                         <div>
-                            <h3 class="font-bold text-base flex items-center gap-2">
-                                <i data-lucide="telescope" class="w-4 h-4 text-indigo-500"></i>
-                                Projeção de Gastos Futuros (Próximos 6 Meses)
+                            <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                <i data-lucide="telescope" class="w-4 h-4 text-indigo-500 shrink-0"></i>
+                                Projeção de Gastos Futuros (6 Meses)
                             </h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Combina parcelas ativas, assinaturas da fatura mais recente e estimativa de outros gastos (60% da média sem assinaturas).</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Parcelas ativas, assinaturas e estimativa de outros gastos.</p>
                         </div>
                     </div>
-                    <div class="h-64 relative">
+                    <div class="h-56 sm:h-64 relative">
                         <canvas id="chart-projection"></canvas>
                     </div>
                 </div>
 
                 <!-- Recent Invoices Cards -->
                 <div>
-                    <h3 class="font-bold text-lg mb-3">Faturas Importadas</h3>
-                    <div id="dashboard-months-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <h3 class="font-bold text-base sm:text-lg mb-3">Faturas Importadas</h3>
+                    <div id="dashboard-months-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
                         <!-- Populated via JS -->
                     </div>
                 </div>
@@ -356,74 +379,74 @@
         </section>
 
         <!-- VIEW: MONTH DETAIL -->
-        <section id="view-month" class="hidden space-y-6 fade-in">
+        <section id="view-month" class="hidden space-y-4 sm:space-y-6 fade-in">
             <!-- Header -->
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <button onclick="navigateTo('dashboard')" class="p-2 rounded-xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition-colors" title="Voltar ao Dashboard">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <button onclick="navigateTo('dashboard')" class="p-2 rounded-xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition-colors shrink-0" title="Voltar ao Dashboard">
                         <i data-lucide="arrow-left" class="w-5 h-5"></i>
                     </button>
-                    <div>
-                        <div class="flex items-center gap-2.5 flex-wrap">
-                            <h2 id="month-view-title" class="text-2xl sm:text-3xl font-bold tracking-tight">Mês / Ano</h2>
-                            <span id="month-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">Fechada</span>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="month-view-title" class="text-xl sm:text-3xl font-bold tracking-tight truncate">Mês / Ano</h2>
+                            <span id="month-status-badge" class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">Fechada</span>
                         </div>
-                        <p id="month-view-subtitle" class="text-sm text-slate-500 dark:text-slate-400">Detalhamento completo da fatura</p>
+                        <p id="month-view-subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Detalhamento completo da fatura</p>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="applyPreviousInvoiceCategories()" class="px-3.5 py-2 rounded-xl text-sm font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center gap-1.5 transition-colors" title="Aplicar as categorias da fatura anterior para estabelecimentos correspondentes">
-                        <i data-lucide="scan-search" class="w-4 h-4"></i> Comparar fatura anterior
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                    <button onclick="openAddTransactionModal()" class="col-span-2 sm:col-span-1 sm:order-2 px-4 py-2.5 sm:py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center gap-2 shadow-sm">
+                        <i data-lucide="plus" class="w-4 h-4 shrink-0"></i> Adicionar Lançamento
                     </button>
-                    <button onclick="openAddTransactionModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-sm">
-                        <i data-lucide="plus" class="w-4 h-4"></i> Adicionar Lançamento
+                    <button onclick="applyPreviousInvoiceCategories()" class="sm:order-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center gap-1.5 transition-colors" title="Aplicar as categorias da fatura anterior para estabelecimentos correspondentes">
+                        <i data-lucide="scan-search" class="w-4 h-4 shrink-0"></i> <span class="sm:hidden">Comparar anterior</span><span class="hidden sm:inline">Comparar fatura anterior</span>
                     </button>
-                    <button onclick="deleteCurrentMonth()" class="px-3.5 py-2 rounded-xl text-sm font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 flex items-center gap-1.5 transition-colors">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i> Excluir Mês
+                    <button onclick="deleteCurrentMonth()" class="sm:order-3 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 flex items-center justify-center gap-1.5 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4 shrink-0"></i> Excluir Mês
                     </button>
                 </div>
             </div>
 
             <!-- Month KPIs -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total da Fatura</span>
-                    <p id="month-kpi-total" class="text-2xl font-bold tracking-tight mt-2">R$ 0,00</p>
+            <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
+                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate">Total da Fatura</span>
+                    <p id="month-kpi-total" class="text-lg sm:text-2xl font-bold tracking-tight mt-1.5 sm:mt-2 truncate">R$ 0,00</p>
                 </div>
-                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Qtd. de Lançamentos</span>
-                    <p id="month-kpi-count" class="text-2xl font-bold tracking-tight mt-2">0</p>
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
+                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate">Lançamentos</span>
+                    <p id="month-kpi-count" class="text-lg sm:text-2xl font-bold tracking-tight mt-1.5 sm:mt-2">0</p>
                 </div>
-                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ticket Médio</span>
-                    <p id="month-kpi-avg" class="text-2xl font-bold tracking-tight mt-2">R$ 0,00</p>
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
+                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate">Ticket Médio</span>
+                    <p id="month-kpi-avg" class="text-lg sm:text-2xl font-bold tracking-tight mt-1.5 sm:mt-2 truncate">R$ 0,00</p>
                 </div>
-                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Parcelado</span>
-                    <p id="month-kpi-installments" class="text-2xl font-bold tracking-tight mt-2 text-amber-500">R$ 0,00</p>
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-sm min-w-0">
+                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate">Total Parcelado</span>
+                    <p id="month-kpi-installments" class="text-lg sm:text-2xl font-bold tracking-tight mt-1.5 sm:mt-2 text-amber-500 truncate">R$ 0,00</p>
                 </div>
             </div>
 
             <!-- Month Charts -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 <!-- Category Chart for Month -->
-                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                    <h3 class="font-bold text-base mb-1">Gastos por Categoria</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Distribuição deste mês</p>
-                    <div class="h-56 relative flex items-center justify-center">
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <h3 class="font-bold text-sm sm:text-base mb-1">Gastos por Categoria</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-3 sm:mb-4">Distribuição deste mês</p>
+                    <div class="h-52 sm:h-56 relative flex items-center justify-center">
                         <canvas id="chart-month-categories"></canvas>
                     </div>
                 </div>
 
-                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                    <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-3 sm:mb-4">
                         <div>
-                            <h3 class="font-bold text-base mb-1">Gastos por Subcategoria</h3>
+                            <h3 class="font-bold text-sm sm:text-base mb-1">Gastos por Subcategoria</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400">Até 8 maiores, por valor</p>
                         </div>
-                        <div class="flex shrink-0 items-center gap-2">
-                            <span id="month-subcategory-category-total" class="rounded-full bg-indigo-500/10 px-2.5 py-1 text-xs font-bold text-indigo-600 dark:text-indigo-400">R$ 0,00</span>
-                            <select id="month-subcategory-filter" aria-label="Filtrar gráfico por categoria" onchange="renderMonthSubcategoryChart()" class="max-w-48 px-2.5 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <span id="month-subcategory-category-total" class="rounded-full bg-indigo-500/10 px-2.5 py-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 whitespace-nowrap shrink-0">R$ 0,00</span>
+                            <select id="month-subcategory-filter" aria-label="Filtrar gráfico por categoria" onchange="renderMonthSubcategoryChart()" class="flex-1 sm:flex-initial min-w-0 sm:max-w-48 px-2.5 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                                 <option value="all">Todas as categorias</option>
                             </select>
                         </div>
@@ -436,29 +459,29 @@
 
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                    <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="flex items-center justify-between gap-3 mb-3 sm:mb-4">
                         <div>
-                            <h3 class="font-bold text-base">Maiores gastos do mês</h3>
+                            <h3 class="font-bold text-sm sm:text-base">Maiores gastos do mês</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400">Top 5 lançamentos por valor</p>
                         </div>
                         <div class="flex shrink-0 items-center gap-2">
                             <span id="month-top-expenses-total" class="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-600 dark:text-amber-400">R$ 0,00</span>
-                            <i data-lucide="trophy" class="w-5 h-5 text-amber-500"></i>
+                            <i data-lucide="trophy" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-500"></i>
                         </div>
                     </div>
                     <div id="month-top-expenses" class="space-y-2"></div>
                 </div>
-                <div class="bg-white dark:bg-surface-900 border border-amber-200 dark:border-amber-900/60 rounded-2xl p-5 shadow-sm">
-                    <div class="flex items-center justify-between gap-3 mb-4">
+                <div class="bg-white dark:bg-surface-900 border border-amber-200 dark:border-amber-900/60 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="flex items-center justify-between gap-3 mb-3 sm:mb-4">
                         <div>
-                            <h3 class="font-bold text-base">Parcelas terminando</h3>
+                            <h3 class="font-bold text-sm sm:text-base">Parcelas terminando</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400">Compras na última parcela desta fatura</p>
                         </div>
                         <div class="flex shrink-0 items-center gap-2">
                             <span id="month-final-installments-total" class="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-600 dark:text-amber-400">R$ 0,00</span>
-                            <i data-lucide="flag" class="w-5 h-5 text-amber-500"></i>
+                            <i data-lucide="flag" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-500"></i>
                         </div>
                     </div>
                     <div id="month-final-installments" class="space-y-2"></div>
@@ -466,67 +489,79 @@
             </div>
 
             <!-- Filters Box -->
-            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
                 <div>
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="font-bold text-base flex items-center gap-2">
+                    <div class="flex items-center justify-between mb-3 sm:mb-4">
+                        <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
                             <i data-lucide="filter" class="w-4 h-4 text-indigo-500"></i>
                             Filtros e Classificação
                         </h3>
                         <button onclick="resetFilters()" class="text-xs font-medium text-indigo-500 hover:underline">Limpar filtros</button>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                        <div>
-                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Estabelecimento / Descrição / Tag</label>
-                            <div class="relative">
-                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                                <input type="text" id="filter-search" oninput="renderMonthTable()" placeholder="Ex: Uber, iFood, Netflix..." class="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                        <div class="flex items-end gap-2 sm:block">
+                            <div class="flex-1 min-w-0">
+                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Estabelecimento / Descrição / Tag</label>
+                                <div class="relative">
+                                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="filter-search" oninput="renderMonthTable()" placeholder="Ex: Uber, iFood..." class="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                </div>
                             </div>
+                            <button type="button" id="month-filter-toggle-btn" onclick="toggleMobileFilters('month')" class="sm:hidden shrink-0 px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-surface-800 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 border border-slate-200 dark:border-slate-700">
+                                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                                Filtros
+                                <span id="month-filter-badge" class="hidden px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] leading-none">0</span>
+                            </button>
                         </div>
-                        <div>
-                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Categoria</label>
-                            <select id="filter-category" onchange="renderMonthTable()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
-                                <option value="all">Todas as categorias</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Subcategoria</label>
-                            <select id="filter-subcategory" onchange="renderMonthTable()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
-                                <option value="all">Todas as subcategorias</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Tipo de Gasto</label>
-                            <select id="filter-type" onchange="renderMonthTable()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
-                                <option value="all">Todos os tipos</option>
-                                <option value="À vista">À vista</option>
-                                <option value="Parcelado">Parcelado</option>
-                                <option value="Fixo">Fixo</option>
-                                <option value="Variável">Variável</option>
-                            </select>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
+                        <div id="month-advanced-filters" class="hidden sm:contents">
                             <div>
-                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Valor Mín. (R$)</label>
-                                <input type="number" step="0.01" id="filter-min" oninput="renderMonthTable()" placeholder="0" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Categoria</label>
+                                <select id="filter-category" onchange="renderMonthTable()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                    <option value="all">Todas as categorias</option>
+                                </select>
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Valor Máx. (R$)</label>
-                                <input type="number" step="0.01" id="filter-max" oninput="renderMonthTable()" placeholder="Máx" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Subcategoria</label>
+                                <select id="filter-subcategory" onchange="renderMonthTable()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                    <option value="all">Todas as subcategorias</option>
+                                </select>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Tipo de Gasto</label>
+                                <select id="filter-type" onchange="renderMonthTable()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                    <option value="all">Todos os tipos</option>
+                                    <option value="À vista">À vista</option>
+                                    <option value="Parcelado">Parcelado</option>
+                                    <option value="Fixo">Fixo</option>
+                                    <option value="Variável">Variável</option>
+                                </select>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1 grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Valor Mín. (R$)</label>
+                                    <input type="number" step="0.01" id="filter-min" oninput="renderMonthTable()" placeholder="0" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Valor Máx. (R$)</label>
+                                    <input type="number" step="0.01" id="filter-max" oninput="renderMonthTable()" placeholder="Máx" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div class="mt-4 pt-3.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
                     <span class="text-slate-500 dark:text-slate-400">Exibindo <strong id="filter-result-count" class="text-slate-900 dark:text-white">0</strong> lançamentos</span>
-                    <span class="text-slate-500 dark:text-slate-400">Subtotal filtrado: <strong id="filter-result-total" class="text-indigo-500">R$ 0,00</strong></span>
+                    <span class="text-slate-500 dark:text-slate-400">Subtotal: <strong id="filter-result-total" class="text-indigo-500">R$ 0,00</strong></span>
                 </div>
             </div>
 
-            <!-- Interactive Transactions Table -->
-            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <!-- Mobile Transactions Cards -->
+            <div id="transactions-mobile-list" class="md:hidden space-y-2.5"></div>
+
+            <!-- Interactive Transactions Table (Desktop) -->
+            <div class="hidden md:block bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
@@ -561,20 +596,20 @@
         </section>
 
         <!-- VIEW: ALL TRANSACTIONS -->
-        <section id="view-transactions" class="hidden space-y-6 fade-in">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section id="view-transactions" class="hidden space-y-4 sm:space-y-6 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                 <div>
-                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Banco de Lançamentos</h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">Consulte e classifique compras de todas as faturas em um só lugar.</p>
+                    <h2 class="text-xl sm:text-3xl font-bold tracking-tight">Banco de Lançamentos</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Consulte e classifique compras de todas as faturas em um só lugar.</p>
                 </div>
-                <button onclick="navigateTo('dashboard')" class="px-4 py-2.5 rounded-xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-sm font-medium flex items-center gap-2 w-fit">
+                <button onclick="navigateTo('dashboard')" class="hidden sm:flex px-4 py-2.5 rounded-xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-sm font-medium items-center gap-2 w-fit">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar ao Dashboard
                 </button>
             </div>
 
-            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
+            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+                    <div class="col-span-2 md:col-span-1">
                         <label for="all-transactions-search" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Buscar estabelecimento</label>
                         <input id="all-transactions-search" type="search" oninput="renderAllTransactionsView()" placeholder="Ex: mercado, Uber..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                     </div>
@@ -591,34 +626,47 @@
                         </select>
                     </div>
                 </div>
-                <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div class="mt-4 pt-3.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
                     <span class="text-slate-500 dark:text-slate-400">Exibindo <strong id="all-transactions-count" class="text-slate-900 dark:text-white">0</strong> lançamentos</span>
                     <span class="text-slate-500 dark:text-slate-400">Subtotal: <strong id="all-transactions-total" class="text-indigo-500">R$ 0,00</strong></span>
                 </div>
                 <div id="all-transactions-bulk-toolbar" class="hidden mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-                    <div class="flex flex-wrap items-end gap-3">
-                        <span class="mr-auto pb-2 text-sm text-slate-500 dark:text-slate-400"><strong id="all-transactions-selected-count" class="text-slate-900 dark:text-white">0</strong> selecionados</span>
+                    <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-end gap-2.5 sm:gap-3">
+                        <span class="col-span-2 sm:mr-auto sm:pb-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400"><strong id="all-transactions-selected-count" class="text-slate-900 dark:text-white">0</strong> selecionados</span>
                         <div>
                             <label for="bulk-category" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Categoria</label>
-                            <select id="bulk-category" class="min-w-48 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                            <select id="bulk-category" class="w-full sm:min-w-48 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                                 <option value="">Não alterar</option>
                             </select>
                         </div>
                         <div>
                             <label for="bulk-subcategory" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Subcategoria</label>
-                            <select id="bulk-subcategory" class="min-w-48 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                            <select id="bulk-subcategory" class="w-full sm:min-w-48 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                                 <option value="__bulk_keep__">Não alterar</option>
                                 <option value="__bulk_clear__">Sem subcategoria</option>
                             </select>
                         </div>
-                        <button type="button" onclick="applyBulkTransactionClassification()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-medium text-white">Aplicar aos selecionados</button>
-                        <button type="button" onclick="clearAllTransactionSelection()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium hover:border-indigo-500">Limpar seleção</button>
+                        <button type="button" onclick="applyBulkTransactionClassification()" class="col-span-2 sm:col-span-1 px-4 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white">Aplicar aos selecionados</button>
+                        <button type="button" onclick="clearAllTransactionSelection()" class="col-span-2 sm:col-span-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium hover:border-indigo-500">Limpar seleção</button>
                     </div>
                     <p class="mt-2 text-xs text-slate-400">A alteração vale para as linhas selecionadas. Selecione "Não alterar" para manter um campo como está; as regras para novas importações também serão atualizadas.</p>
                 </div>
             </div>
 
-            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <!-- Mobile Select Visible Bar -->
+            <div id="all-transactions-mobile-select-bar" class="md:hidden hidden flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 text-xs">
+                <label class="flex items-center gap-2 font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <input id="all-transactions-select-visible-mobile" type="checkbox" onchange="toggleAllVisibleTransactions(this.checked)" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    Selecionar todos visíveis
+                </label>
+                <span class="text-slate-400">Toque para editar</span>
+            </div>
+
+            <!-- Mobile All Transactions Cards -->
+            <div id="all-transactions-mobile-list" class="md:hidden space-y-2.5"></div>
+
+            <!-- Desktop All Transactions Table -->
+            <div class="hidden md:block bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
@@ -642,53 +690,53 @@
         </section>
     </main>
 
+    <!-- Mobile Bottom Navigation -->
+    <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-surface-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe">
+        <div class="grid grid-cols-5 items-center h-16 px-1">
+            <button type="button" id="mobile-nav-dashboard" onclick="navigateTo('dashboard')" class="flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-[10px] font-semibold text-indigo-500 transition-colors">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span>Início</span>
+            </button>
+            <button type="button" id="mobile-nav-transactions" onclick="navigateTo('transactions')" class="flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-[10px] font-medium text-slate-500 dark:text-slate-400 transition-colors">
+                <i data-lucide="list" class="w-5 h-5"></i>
+                <span>Lançam.</span>
+            </button>
+            <button type="button" onclick="openImportModal()" class="flex flex-col items-center justify-center -mt-4" aria-label="Importar Fatura">
+                <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-600/30 flex items-center justify-center ring-4 ring-white dark:ring-surface-900">
+                    <i data-lucide="file-up" class="w-5 h-5"></i>
+                </span>
+                <span class="text-[10px] font-semibold text-indigo-500 mt-0.5">Importar</span>
+            </button>
+            <button type="button" onclick="openGithubSyncModal()" class="relative flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-[10px] font-medium text-slate-500 dark:text-slate-400 transition-colors">
+                <span class="relative">
+                    <i data-lucide="github" class="w-5 h-5"></i>
+                    <span id="github-sync-dot-nav" class="w-2 h-2 rounded-full bg-slate-400 absolute -top-0.5 -right-1 ring-2 ring-white dark:ring-surface-900"></span>
+                </span>
+                <span>Sync</span>
+            </button>
+            <button type="button" id="mobile-nav-months" onclick="toggleSidebar()" class="flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-[10px] font-medium text-slate-500 dark:text-slate-400 transition-colors">
+                <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                <span>Faturas</span>
+            </button>
+        </div>
+    </nav>
+
     <!-- MODAL: IMPORT PDF / TEXT -->
-    <div id="modal-import" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
-        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden my-auto fade-in">
+    <div id="modal-import" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden sm:my-auto fade-in">
             <!-- Header -->
-            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <div>
                     <h3 class="font-bold text-lg">Importar Fatura</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400">A leitura visual envia imagens das páginas ao Google Gemini para análise. Não importe faturas com dados que não queira compartilhar com esse serviço.</p>
                 </div>
-                <button onclick="closeModal('modal-import')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
+                <button onclick="closeModal('modal-import')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800 shrink-0">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
             <!-- Step 1: Upload or Paste -->
-            <div id="import-step-1" class="p-6 space-y-5">
-                <!-- Tabs -->
-                <div class="flex flex-wrap p-1 rounded-xl bg-slate-100 dark:bg-surface-950 w-fit gap-1">
-                    <button onclick="switchImportTab('pdf')" id="tab-btn-pdf" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-surface-800 shadow-sm text-indigo-500">Arquivo PDF</button>
-                    <button onclick="switchImportTab('text')" id="tab-btn-text" class="px-4 py-1.5 rounded-lg text-sm font-medium text-slate-500">Colar Texto</button>
-                </div>
-
-                <!-- PDF Dropzone -->
-                <div id="import-tab-pdf">
-                    <div id="dropzone" onclick="document.getElementById('pdf-file-input').click()" class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-500 rounded-2xl p-10 text-center cursor-pointer transition-colors bg-slate-50/50 dark:bg-surface-950/50">
-                        <input type="file" id="pdf-file-input" accept="application/pdf" class="hidden" onchange="handlePDFUpload(event)">
-                        <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto mb-3">
-                            <i data-lucide="file-up" class="w-7 h-7"></i>
-                        </div>
-                        <p class="font-semibold text-base">Arraste e solte o PDF da fatura aqui</p>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">ou clique para selecionar no seu computador</p>
-                        <div id="pdf-loading" class="hidden mt-4 flex flex-col items-center justify-center gap-2 text-indigo-500 text-sm font-medium">
-                            <div class="flex items-center gap-2">
-                                <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
-                                <span id="pdf-loading-text">Lendo páginas visualmente...</span>
-                            </div>
-                            <div class="w-56 h-1.5 bg-slate-200 dark:bg-surface-800 rounded-full overflow-hidden">
-                                <div id="pdf-progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Paste Text Area -->
-                <div id="import-tab-text" class="hidden space-y-3">
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Cole abaixo as linhas da sua fatura (ex: <code>12/11 UBER *TRIP 01/03 45,90</code> ou <code>05 NOV iFood Restaurante 89,50</code>):</p>
-                    <textarea id="raw-text-input" rows="7" placeholder="12/11 IFOOD *RESTAURANTE 78,90&#10;15/11 MERCADO LIVRE 02/10 149,90&#10;18/11 NETFLIX.COM 55,90" class="w-full p-3.5 rounded-xl text-sm font-mono bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"></textarea>
+            <div id="import-step-1" class="p-5 sm:p-6 space-y-5 overflow-y-auto">
                     <button onclick="parseManualText()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2">
                         <i data-lucide="wand-2" class="w-4 h-4"></i> Analisar Texto Colado
                     </button>
@@ -702,7 +750,7 @@
             </div>
 
             <!-- Step 2: Review Parsed Transactions -->
-            <div id="import-step-2" class="hidden p-6 space-y-4">
+            <div id="import-step-2" class="hidden p-4 sm:p-6 space-y-4 overflow-y-auto">
                 <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-slate-50 dark:bg-surface-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
                     <div class="flex flex-col gap-2">
                         <div class="flex items-center gap-3">
@@ -758,8 +806,8 @@
                 </div>
 
                 <!-- Review List -->
-                <div class="max-h-80 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-                    <table class="w-full text-left text-xs">
+                <div class="max-h-80 overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+                    <table class="w-full text-left text-xs min-w-[460px]">
                         <thead class="bg-slate-50 dark:bg-surface-850 sticky top-0 border-b border-slate-200 dark:border-slate-800">
                             <tr>
                                 <th class="py-1.5 px-2.5">Data</th>
@@ -794,15 +842,15 @@
     </div>
 
     <!-- MODAL: EDIT / ADD TRANSACTION -->
-    <div id="modal-transaction" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden fade-in">
-            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+    <div id="modal-transaction" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <h3 id="tx-modal-title" class="font-bold text-lg">Editar Lançamento</h3>
                 <button onclick="closeModal('modal-transaction')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <form id="tx-form" onsubmit="saveTransactionForm(event)" class="p-6 space-y-4">
+            <form id="tx-form" onsubmit="saveTransactionForm(event)" class="p-5 sm:p-6 space-y-4 overflow-y-auto pb-safe">
                 <input type="hidden" id="tx-id">
                 <div class="grid grid-cols-2 gap-4">
                     <div>
@@ -863,15 +911,15 @@
     </div>
 
     <!-- MODAL: MANAGE CATEGORIES -->
-    <div id="modal-categories" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden fade-in">
-            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+    <div id="modal-categories" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <h3 class="font-bold text-lg">Gerenciar Categorias</h3>
                 <button onclick="closeModal('modal-categories')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <div class="p-6 space-y-4">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto pb-safe">
                 <form onsubmit="addNewCategory(event)" class="flex gap-2">
                     <input type="text" id="new-cat-name" required placeholder="Nova categoria (ex: Pets)" class="flex-1 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                     <input type="color" id="new-cat-color" value="#6366f1" class="w-10 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent cursor-pointer">
@@ -885,15 +933,15 @@
     </div>
 
     <!-- MODAL: MANAGE SUBCATEGORIES -->
-    <div id="modal-subcategories" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden my-auto fade-in">
-            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+    <div id="modal-subcategories" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden sm:my-auto fade-in">
+            <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <h3 class="font-bold text-lg">Gerenciar Subcategorias</h3>
                 <button onclick="closeModal('modal-subcategories')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <div class="p-6 space-y-4">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto pb-safe">
                 <div>
                     <label for="manage-subcategory-category" class="block text-xs font-medium text-slate-500 mb-1">Categoria</label>
                     <select id="manage-subcategory-category" onchange="renderSubcategoriesModal()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"></select>
@@ -909,15 +957,15 @@
     </div>
 
     <!-- MODAL: GEMINI API KEY -->
-    <div id="modal-apikey" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden fade-in">
-            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+    <div id="modal-apikey" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <h3 class="font-bold text-lg">Configurar Chave da IA</h3>
                 <button onclick="closeModal('modal-apikey')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <form onsubmit="saveApiKey(event)" class="p-6 space-y-4">
+            <form onsubmit="saveApiKey(event)" class="p-5 sm:p-6 space-y-4 overflow-y-auto pb-safe">
                 <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                     Para usar a leitura visual de PDF fora deste chat, cole abaixo a sua chave gratuita do <strong>Google AI Studio</strong>. Ela fica salva apenas no seu navegador.
                 </p>
@@ -934,9 +982,9 @@
     </div>
 
     <!-- MODAL: GITHUB GIST SYNC -->
-    <div id="modal-github-sync" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden fade-in">
-            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+    <div id="modal-github-sync" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <h3 class="font-bold text-lg flex items-center gap-2">
                     <i data-lucide="github" class="w-5 h-5"></i>
                     Sincronizar via GitHub Gist
@@ -945,26 +993,31 @@
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <form onsubmit="saveGithubSyncConfig(event)" class="p-6 space-y-4">
+            <form onsubmit="saveGithubSyncConfig(event)" class="p-5 sm:p-6 space-y-4 overflow-y-auto pb-safe">
                 <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Cole seu <strong>Token (classic)</strong> com permissão <code>gist</code> e o <strong>ID do Gist privado</strong>. Os dados ficam salvos apenas no seu navegador e sincronizados diretamente com o seu GitHub.
+                    Cole seu <strong>Token (classic)</strong> com permissão <code>gist</code> e o <strong>ID do Gist privado</strong> (ou a URL completa dele). Conecte primeiro no dispositivo que já tem suas faturas.
                 </p>
                 <div>
                     <label for="github-token-input" class="block text-xs font-medium text-slate-500 mb-1">GitHub Token</label>
                     <input type="password" id="github-token-input" placeholder="ghp_..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                 </div>
                 <div>
-                    <label for="github-gist-id-input" class="block text-xs font-medium text-slate-500 mb-1">ID do Gist</label>
+                    <label for="github-gist-id-input" class="block text-xs font-medium text-slate-500 mb-1">ID do Gist (ou URL completa)</label>
                     <input type="text" id="github-gist-id-input" placeholder="Ex: a1b2c3d4e5f6g7h8i9j0" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                 </div>
-                <p id="github-sync-status" class="text-[11px] text-slate-400"></p>
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-                    <button type="button" onclick="pullFromGithubGist(true)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-surface-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200">
-                        Baixar agora
-                    </button>
-                    <div class="flex gap-2">
-                        <button type="button" onclick="disconnectGithubSync()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10">Desconectar</button>
-                        <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Salvar e Sincronizar</button>
+                <p id="github-sync-status" class="text-[11px] text-slate-400 leading-relaxed"></p>
+                <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 pt-2">
+                    <div class="grid grid-cols-2 sm:flex gap-2">
+                        <button type="button" onclick="pullFromGithubGist(true, true)" class="px-3 py-2.5 sm:py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-surface-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200">
+                            Baixar agora
+                        </button>
+                        <button type="button" onclick="pushToGithubGist(true, true, true)" class="px-3 py-2.5 sm:py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400">
+                            Enviar agora
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-end gap-2">
+                        <button type="button" onclick="disconnectGithubSync()" class="px-3 py-2.5 sm:py-2 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10">Desconectar</button>
+                        <button type="submit" class="flex-1 sm:flex-initial px-4 py-2.5 sm:py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Salvar e Sincronizar</button>
                     </div>
                 </div>
             </form>
@@ -1003,7 +1056,7 @@
     </div>
 
     <!-- Toast Notifications Container -->
-    <div id="toast-container" class="fixed bottom-4 right-4 z-[110] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+    <div id="toast-container" class="fixed bottom-20 left-3 right-3 sm:bottom-4 sm:left-auto sm:right-4 z-[110] flex flex-col gap-2 pointer-events-none sm:max-w-sm"></div>
 
     <!-- APPLICATION JAVASCRIPT -->
     <script type="module">
@@ -1304,13 +1357,13 @@
             }
         }
 
-        function saveState() {
+        function saveState(allowEmptyPush = false) {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
                 if (typeof window.saveCloudState === 'function') {
                     window.saveCloudState(state);
                 }
-                scheduleGithubPush();
+                scheduleGithubPush(allowEmptyPush);
             } catch (e) {
                 console.error('Erro ao salvar estado:', e);
             }
@@ -1322,31 +1375,91 @@
         const GITHUB_GIST_FILENAME = 'faturaflow_db.json';
         let githubPushTimer = null;
 
+        function countInvoices(obj) {
+            if (!obj || typeof obj !== 'object' || !obj.invoices || typeof obj.invoices !== 'object') return 0;
+            return Object.keys(obj.invoices).length;
+        }
+
+        function normalizeGistId(raw) {
+            const trimmed = String(raw || '').trim().replace(/\/+$/, '');
+            if (!trimmed) return '';
+            const match = trimmed.match(/gist\.github\.com\/(?:[^/]+\/)?([a-f0-9]+)/i);
+            if (match) return match[1];
+            return trimmed.split('/').pop().split('?')[0].split('#')[0].trim();
+        }
+
         function getGithubConfig() {
             return {
                 token: (localStorage.getItem(GITHUB_TOKEN_KEY) || '').trim(),
-                gistId: (localStorage.getItem(GITHUB_GIST_KEY) || '').trim()
+                gistId: normalizeGistId(localStorage.getItem(GITHUB_GIST_KEY) || '')
             };
         }
 
-        function updateGithubSyncDot() {
-            const dot = document.getElementById('github-sync-dot');
+        function getActiveGithubConfig(useFormValues = false) {
+            if (useFormValues) {
+                const tokenEl = document.getElementById('github-token-input');
+                const gistEl = document.getElementById('github-gist-id-input');
+                const formToken = (tokenEl?.value || '').trim();
+                const formGistId = normalizeGistId(gistEl?.value || '');
+                if (formToken && formGistId) {
+                    return { token: formToken, gistId: formGistId };
+                }
+            }
+            return getGithubConfig();
+        }
+
+        function formatGithubHttpError(status) {
+            if (status === 401) return 'Erro 401: Token inválido ou expirado.';
+            if (status === 403) return 'Erro 403: Token sem permissão "gist" ou limite da API atingido.';
+            if (status === 404) return 'Erro 404: Gist não encontrado (confira o ID ou a URL).';
+            return `Erro HTTP ${status} ao acessar o GitHub.`;
+        }
+
+        function setGithubSyncStatus(message, tone = 'neutral') {
+            const status = document.getElementById('github-sync-status');
+            if (!status) return;
+            status.textContent = message;
+            const toneClass = tone === 'success'
+                ? 'text-[11px] text-emerald-500 leading-relaxed font-medium'
+                : tone === 'error'
+                    ? 'text-[11px] text-rose-500 leading-relaxed font-medium'
+                    : tone === 'warning'
+                        ? 'text-[11px] text-amber-500 leading-relaxed font-medium'
+                        : 'text-[11px] text-slate-400 leading-relaxed';
+            status.className = toneClass;
+        }
+
+        function updateGithubSyncDot(status = null) {
+            const dots = [
+                document.getElementById('github-sync-dot'),
+                document.getElementById('github-sync-dot-mobile'),
+                document.getElementById('github-sync-dot-nav')
+            ].filter(Boolean);
+            if (!dots.length) return;
             const { token, gistId } = getGithubConfig();
-            if (!dot) return;
-            dot.className = (token && gistId)
-                ? 'w-2 h-2 rounded-full bg-emerald-500'
-                : 'w-2 h-2 rounded-full bg-slate-400';
+            let color = 'bg-slate-400';
+            if (token && gistId && status !== 'idle') {
+                if (status === 'error') color = 'bg-rose-500';
+                else if (status === 'warning') color = 'bg-amber-500';
+                else color = 'bg-emerald-500';
+            }
+            dots.forEach(dot => {
+                const isBadge = dot.id !== 'github-sync-dot';
+                dot.className = isBadge
+                    ? `w-2 h-2 rounded-full ${color} ${dot.id === 'github-sync-dot-mobile' ? 'absolute top-1.5 right-1.5' : 'absolute -top-0.5 -right-1'} ring-2 ring-white dark:ring-surface-900`
+                    : `w-2 h-2 rounded-full ${color}`;
+            });
         }
 
         function openGithubSyncModal() {
             const { token, gistId } = getGithubConfig();
             document.getElementById('github-token-input').value = token;
             document.getElementById('github-gist-id-input').value = gistId;
-            const status = document.getElementById('github-sync-status');
-            if (status) {
-                status.textContent = (token && gistId)
-                    ? 'Conectado ao Gist. As alterações são enviadas automaticamente.'
-                    : 'Não conectado. Preencha os campos acima para ativar.';
+            const localCount = countInvoices(state);
+            if (token && gistId) {
+                setGithubSyncStatus(`Conectado ao Gist (${localCount} fatura(s) neste aparelho). Use "Baixar agora" ou "Enviar agora" se quiser forçar.`, 'neutral');
+            } else {
+                setGithubSyncStatus(`Não conectado (${localCount} fatura(s) neste aparelho). Preencha os campos acima para ativar.`, 'neutral');
             }
             openModal('modal-github-sync');
         }
@@ -1354,39 +1467,88 @@
         async function saveGithubSyncConfig(event) {
             event.preventDefault();
             const token = (document.getElementById('github-token-input').value || '').trim();
-            const gistId = (document.getElementById('github-gist-id-input').value || '').trim();
+            const gistId = normalizeGistId(document.getElementById('github-gist-id-input').value);
             if (!token || !gistId) {
+                setGithubSyncStatus('Preencha o Token e o ID do Gist.', 'error');
                 showToast('Preencha o Token e o ID do Gist.', 'error');
                 return;
             }
+            document.getElementById('github-gist-id-input').value = gistId;
             localStorage.setItem(GITHUB_TOKEN_KEY, token);
             localStorage.setItem(GITHUB_GIST_KEY, gistId);
-            updateGithubSyncDot();
-            const pulled = await pullFromGithubGist(false);
-            if (!pulled) {
-                await pushToGithubGist(true);
+            setGithubSyncStatus('Verificando conexão com o GitHub Gist...', 'neutral');
+
+            const result = await pullFromGithubGistDetailed(false, false);
+            if (result.status === 'error') {
+                updateGithubSyncDot('error');
+                setGithubSyncStatus(result.message, 'error');
+                showToast(result.message, 'error');
+                return;
             }
-            closeModal('modal-github-sync');
+
+            if (result.status === 'loaded') {
+                updateGithubSyncDot('ok');
+                setGithubSyncStatus(`Conectado! ${result.remoteCount} fatura(s) baixada(s) do Gist.`, 'success');
+                showToast(`Sincronizado! ${result.remoteCount} fatura(s) carregada(s).`, 'success');
+                closeModal('modal-github-sync');
+                return;
+            }
+
+            // Gist está vazio (0 faturas)
+            const localCount = countInvoices(state);
+            if (localCount > 0) {
+                const pushed = await pushToGithubGist(true, false, true);
+                if (pushed) closeModal('modal-github-sync');
+            } else {
+                updateGithubSyncDot('warning');
+                const msg = 'Conectado, mas o Gist ainda está vazio (0 faturas). Envie primeiro pelo PC ou restaure um Backup JSON.';
+                setGithubSyncStatus(msg, 'warning');
+                showToast(msg, 'info');
+            }
         }
 
         function disconnectGithubSync() {
             localStorage.removeItem(GITHUB_TOKEN_KEY);
             localStorage.removeItem(GITHUB_GIST_KEY);
-            updateGithubSyncDot();
+            updateGithubSyncDot('idle');
             closeModal('modal-github-sync');
             showToast('Sincronização com GitHub desconectada.', 'info');
         }
 
-        function scheduleGithubPush() {
+        function scheduleGithubPush(allowEmptyPush = false) {
             const { token, gistId } = getGithubConfig();
             if (!token || !gistId) return;
+            if (!allowEmptyPush && countInvoices(state) === 0) return;
             if (githubPushTimer) clearTimeout(githubPushTimer);
-            githubPushTimer = setTimeout(() => pushToGithubGist(false), 600);
+            githubPushTimer = setTimeout(() => pushToGithubGist(false, false, allowEmptyPush), 600);
         }
 
-        async function pushToGithubGist(notify = false) {
-            const { token, gistId } = getGithubConfig();
-            if (!token || !gistId) return;
+        async function pushToGithubGist(notify = false, useFormValues = false, allowEmptyPush = false) {
+            const { token, gistId } = getActiveGithubConfig(useFormValues);
+            if (!token || !gistId) {
+                if (notify) {
+                    const msg = 'Preencha o Token e o ID do Gist primeiro.';
+                    setGithubSyncStatus(msg, 'error');
+                    showToast(msg, 'error');
+                }
+                return false;
+            }
+
+            const localCount = countInvoices(state);
+            if (localCount === 0 && !allowEmptyPush) {
+                return false;
+            }
+            if (localCount === 0 && notify && !window.confirm('Este dispositivo não tem nenhuma fatura salva. Deseja mesmo enviar um banco vazio para o Gist? Isso pode substituir seus dados da nuvem.')) {
+                return false;
+            }
+
+            if (useFormValues) {
+                localStorage.setItem(GITHUB_TOKEN_KEY, token);
+                localStorage.setItem(GITHUB_GIST_KEY, gistId);
+                const gistInput = document.getElementById('github-gist-id-input');
+                if (gistInput) gistInput.value = gistId;
+            }
+
             try {
                 const res = await fetch(`https://api.github.com/gists/${gistId}`, {
                     method: 'PATCH',
@@ -1403,63 +1565,130 @@
                         }
                     })
                 });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                if (notify) showToast('Dados enviados para o GitHub Gist!', 'success');
+                if (!res.ok) throw new Error(formatGithubHttpError(res.status));
+                updateGithubSyncDot('ok');
+                const msg = `Enviado para o GitHub Gist (${localCount} fatura(s)).`;
+                setGithubSyncStatus(msg, 'success');
+                if (notify) showToast(msg, 'success');
+                return true;
             } catch (e) {
                 console.error('Erro ao enviar para o GitHub Gist:', e);
-                showToast('Erro ao salvar no GitHub Gist. Verifique Token/ID.', 'error');
+                const msg = e.message || 'Erro ao salvar no GitHub Gist. Verifique Token/ID.';
+                updateGithubSyncDot('error');
+                setGithubSyncStatus(msg, 'error');
+                if (notify) showToast(msg, 'error');
+                return false;
             }
         }
 
-        async function pullFromGithubGist(notify = false) {
-            const { token, gistId } = getGithubConfig();
+        async function pullFromGithubGistDetailed(notify = false, useFormValues = false) {
+            const { token, gistId } = getActiveGithubConfig(useFormValues);
             if (!token || !gistId) {
-                if (notify) showToast('Configure o Token e o ID do Gist primeiro.', 'error');
-                return false;
+                const msg = 'Configure o Token e o ID do Gist primeiro.';
+                if (notify) {
+                    setGithubSyncStatus(msg, 'error');
+                    showToast(msg, 'error');
+                }
+                return { status: 'error', remoteCount: 0, message: msg };
             }
+
+            if (useFormValues) {
+                localStorage.setItem(GITHUB_TOKEN_KEY, token);
+                localStorage.setItem(GITHUB_GIST_KEY, gistId);
+                const gistInput = document.getElementById('github-gist-id-input');
+                if (gistInput) gistInput.value = gistId;
+            }
+
             try {
                 const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+                    cache: 'no-store',
                     headers: {
                         'Authorization': `Bearer ${token}`,
                         'Accept': 'application/vnd.github+json'
                     }
                 });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                if (!res.ok) throw new Error(formatGithubHttpError(res.status));
                 const data = await res.json();
                 const file = data.files?.[GITHUB_GIST_FILENAME] || Object.values(data.files || {})[0];
-                if (!file || !file.content) return false;
-                const parsed = JSON.parse(file.content);
-                if (parsed && typeof parsed === 'object' && parsed.invoices && Object.keys(parsed.invoices).length >= 0) {
-                    const hasSubcategories = parsed.subcategories && typeof parsed.subcategories === 'object' && !Array.isArray(parsed.subcategories);
-                    const categories = Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES];
-                    const defaultCategory = parsed.defaultCategory || 'Outros';
-                    state = {
-                        theme: parsed.theme || state.theme,
-                        categories,
-                        defaultCategory: categories.some(category => category.name === defaultCategory)
-                            ? defaultCategory
-                            : (categories.find(category => category.name === 'Outros')?.name || categories[0].name),
-                        invoices: parsed.invoices || {},
-                        merchantRules: parsed.merchantRules || {},
-                        subcategories: hasSubcategories ? parsed.subcategories : {}
-                    };
-                    if (!hasSubcategories) migrateSubcategoriesFromExistingData();
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-                    syncFuturePreviews();
-                    applyTheme();
-                    renderSidebar();
-                    if (currentView === 'dashboard') renderDashboard();
-                    else if (currentView === 'month' && currentMonthKey && state.invoices[currentMonthKey]) renderMonthView(currentMonthKey);
-                    else if (currentView === 'transactions') renderAllTransactionsView();
-                    if (notify) showToast('Dados baixados do GitHub Gist!', 'success');
-                    return true;
+                if (!file) {
+                    throw new Error('O Gist não possui nenhum arquivo JSON.');
                 }
-                return false;
+
+                let rawContent = file.content || '';
+                if (file.truncated && file.raw_url) {
+                    const rawRes = await fetch(file.raw_url, { cache: 'no-store' });
+                    if (!rawRes.ok) throw new Error(`Erro ao baixar conteúdo completo (${rawRes.status}).`);
+                    rawContent = await rawRes.text();
+                }
+
+                if (!rawContent.trim()) {
+                    throw new Error('O arquivo dentro do Gist está em branco.');
+                }
+
+                let parsed;
+                try {
+                    parsed = JSON.parse(rawContent);
+                } catch {
+                    throw new Error('O conteúdo do Gist não é um JSON válido.');
+                }
+
+                const remoteCount = countInvoices(parsed);
+                const localCount = countInvoices(state);
+
+                if (remoteCount === 0) {
+                    if (localCount > 0) {
+                        updateGithubSyncDot('warning');
+                        const msg = 'O Gist está vazio (0 faturas), mas suas faturas locais foram mantidas. Clique em "Enviar agora" para subir.';
+                        setGithubSyncStatus(msg, 'warning');
+                        showToast(notify ? msg : 'Gist vazio: suas faturas locais foram mantidas.', 'info');
+                        return { status: 'kept_local', remoteCount: 0, message: msg };
+                    }
+                    updateGithubSyncDot('warning');
+                    const msg = 'Conectado, mas o Gist ainda está vazio (0 faturas).';
+                    setGithubSyncStatus(msg, 'warning');
+                    if (notify) showToast(msg, 'info');
+                    return { status: 'empty', remoteCount: 0, message: msg };
+                }
+
+                const hasSubcategories = parsed.subcategories && typeof parsed.subcategories === 'object' && !Array.isArray(parsed.subcategories);
+                const categories = Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES];
+                const defaultCategory = parsed.defaultCategory || 'Outros';
+                state = {
+                    theme: parsed.theme || state.theme,
+                    categories,
+                    defaultCategory: categories.some(category => category.name === defaultCategory)
+                        ? defaultCategory
+                        : (categories.find(category => category.name === 'Outros')?.name || categories[0].name),
+                    invoices: parsed.invoices || {},
+                    merchantRules: parsed.merchantRules || {},
+                    subcategories: hasSubcategories ? parsed.subcategories : {}
+                };
+                if (!hasSubcategories) migrateSubcategoriesFromExistingData();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                syncFuturePreviews();
+                applyTheme();
+                renderSidebar();
+                if (currentView === 'dashboard') renderDashboard();
+                else if (currentView === 'month' && currentMonthKey && state.invoices[currentMonthKey]) renderMonthView(currentMonthKey);
+                else if (currentView === 'transactions') renderAllTransactionsView();
+                updateGithubSyncDot('ok');
+                const msg = `${remoteCount} fatura(s) baixada(s) do GitHub Gist!`;
+                setGithubSyncStatus(msg, 'success');
+                if (notify) showToast(msg, 'success');
+                return { status: 'loaded', remoteCount, message: msg };
             } catch (e) {
                 console.error('Erro ao baixar do GitHub Gist:', e);
-                if (notify) showToast('Erro ao baixar do GitHub Gist. Verifique Token/ID.', 'error');
-                return false;
+                const msg = e.message || 'Erro ao baixar do GitHub Gist. Verifique Token/ID.';
+                updateGithubSyncDot('error');
+                setGithubSyncStatus(msg, 'error');
+                if (notify) showToast(msg, 'error');
+                return { status: 'error', remoteCount: 0, message: msg };
             }
+        }
+
+        async function pullFromGithubGist(notify = false, useFormValues = false) {
+            const result = await pullFromGithubGistDetailed(notify, useFormValues);
+            return result.status === 'loaded';
         }
 
         function applyTheme() {
@@ -1840,6 +2069,46 @@
             return (Number(value) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
 
+        function formatCompactAxisBRL(value) {
+            const num = Number(value) || 0;
+            if (window.innerWidth < 640 && Math.abs(num) >= 1000) {
+                return 'R$ ' + (num / 1000).toFixed(num >= 10000 ? 0 : 1).replace('.', ',') + 'k';
+            }
+            return 'R$ ' + Math.round(num);
+        }
+
+        function truncateChartLabel(label, maxLen = 16) {
+            const text = String(label || '');
+            return text.length > maxLen ? `${text.slice(0, maxLen - 1)}…` : text;
+        }
+
+        function toggleMobileFilters(scope) {
+            if (scope !== 'month') return;
+            const panel = document.getElementById('month-advanced-filters');
+            if (!panel) return;
+            const isHidden = panel.classList.contains('hidden');
+            if (isHidden) {
+                panel.classList.remove('hidden');
+                panel.classList.add('grid', 'grid-cols-2', 'gap-3', 'pt-1');
+            } else {
+                panel.classList.add('hidden');
+                panel.classList.remove('grid', 'grid-cols-2', 'gap-3', 'pt-1');
+            }
+        }
+
+        function updateMonthFilterBadge() {
+            const badge = document.getElementById('month-filter-badge');
+            if (!badge) return;
+            let active = 0;
+            if (document.getElementById('filter-category')?.value !== 'all') active++;
+            if (document.getElementById('filter-subcategory')?.value !== 'all') active++;
+            if (document.getElementById('filter-type')?.value !== 'all') active++;
+            if (document.getElementById('filter-min')?.value) active++;
+            if (document.getElementById('filter-max')?.value) active++;
+            badge.textContent = String(active);
+            badge.classList.toggle('hidden', active === 0);
+        }
+
         function escapeHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, char => ({
                 '&': '&amp;',
@@ -2018,6 +2287,16 @@
                     ? 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-indigo-500/10 text-indigo-500 transition-colors'
                     : 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors';
             }
+
+            // Atualiza destaque da barra de navegação inferior no celular
+            const mobileDashBtn = document.getElementById('mobile-nav-dashboard');
+            const mobileTxBtn = document.getElementById('mobile-nav-transactions');
+            const mobileMonthsBtn = document.getElementById('mobile-nav-months');
+            const mActive = 'flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-[10px] font-semibold text-indigo-500 transition-colors';
+            const mInactive = 'flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-[10px] font-medium text-slate-500 dark:text-slate-400 transition-colors';
+            if (mobileDashBtn) mobileDashBtn.className = currentView === 'dashboard' ? mActive : mInactive;
+            if (mobileTxBtn) mobileTxBtn.className = currentView === 'transactions' ? mActive : mInactive;
+            if (mobileMonthsBtn) mobileMonthsBtn.className = currentView === 'month' ? mActive : mInactive;
 
             if (!list) return;
             if (keys.length === 0) {
@@ -2865,6 +3144,7 @@ Regras obrigatórias:
             renderOverallCategoryLegend(catTotals, grandTotal);
 
             const isDark = state.theme === 'dark';
+            const isMobile = window.innerWidth < 640;
             const textColor = isDark ? '#cbd5e1' : '#475569';
             const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
 
@@ -2880,7 +3160,7 @@ Regras obrigatórias:
                             label: 'Total da Fatura',
                             data: monthlyTotals.map(m => m.total),
                             backgroundColor: '#6366f1',
-                            borderRadius: 8
+                            borderRadius: isMobile ? 6 : 8
                         }]
                     },
                     options: {
@@ -2888,8 +3168,8 @@ Regras obrigatórias:
                         maintainAspectRatio: false,
                         plugins: { legend: { display: false } },
                         scales: {
-                            x: { ticks: { color: textColor }, grid: { display: false } },
-                            y: { ticks: { color: textColor, callback: v => 'R$ ' + v }, grid: { color: gridColor } }
+                            x: { ticks: { color: textColor, font: { size: isMobile ? 10 : 12 } }, grid: { display: false } },
+                            y: { ticks: { color: textColor, font: { size: isMobile ? 10 : 12 }, callback: v => formatCompactAxisBRL(v) }, grid: { color: gridColor } }
                         }
                     }
                 });
@@ -2939,10 +3219,10 @@ Regras obrigatórias:
                         responsive: true,
                         maintainAspectRatio: false,
                         scales: {
-                            x: { stacked: true, ticks: { color: textColor }, grid: { display: false } },
-                            y: { stacked: true, ticks: { color: textColor, callback: v => 'R$ ' + Math.round(v) }, grid: { color: gridColor } }
+                            x: { stacked: true, ticks: { color: textColor, font: { size: isMobile ? 10 : 12 } }, grid: { display: false } },
+                            y: { stacked: true, ticks: { color: textColor, font: { size: isMobile ? 10 : 12 }, callback: v => formatCompactAxisBRL(v) }, grid: { color: gridColor } }
                         },
-                        plugins: { legend: { labels: { color: textColor } } }
+                        plugins: { legend: { labels: { color: textColor, boxWidth: isMobile ? 10 : 12, font: { size: isMobile ? 10 : 12 } } } }
                     }
                 });
             }
@@ -2953,16 +3233,22 @@ Regras obrigatórias:
                 grid.innerHTML = [...keys].reverse().map(k => {
                     const inv = state.invoices[k];
                     const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
+                    const badge = inv.isPreview
+                        ? '<span class="inline-flex whitespace-nowrap shrink-0 text-[9px] sm:text-[10px] font-bold uppercase px-1.5 sm:px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400">Prévia</span>'
+                        : '<span class="inline-flex whitespace-nowrap shrink-0 text-[9px] sm:text-[10px] font-bold uppercase px-1.5 sm:px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400">Fechada</span>';
                     return `
-                        <button onclick="navigateTo('month', '${k}')" class="text-left bg-white dark:bg-surface-900 border ${inv.isPreview ? 'border-amber-400/60 dark:border-amber-500/40 border-dashed' : 'border-rose-400/50 dark:border-rose-500/30'} hover:border-indigo-500 rounded-2xl p-5 shadow-sm transition-all">
-                            <div class="flex items-start justify-between gap-2 mb-3">
-                                <div class="flex flex-col items-start gap-1.5 min-w-0">
-                                    <span class="font-bold text-base leading-tight">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}</span>
-                                    ${inv.isPreview ? '<span class="inline-flex whitespace-nowrap shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400">Prévia</span>' : '<span class="inline-flex whitespace-nowrap shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400">Fechada</span>'}
+                        <button onclick="navigateTo('month', '${k}')" class="w-full text-left flex items-center justify-between gap-3 sm:block bg-white dark:bg-surface-900 border ${inv.isPreview ? 'border-amber-400/60 dark:border-amber-500/40 border-dashed' : 'border-rose-400/50 dark:border-rose-500/30'} hover:border-indigo-500 rounded-2xl p-4 sm:p-5 shadow-sm transition-all active:scale-[0.99]">
+                            <div class="flex sm:items-start sm:justify-between gap-2 min-w-0 sm:mb-3">
+                                <div class="flex flex-col items-start gap-1 min-w-0">
+                                    <span class="font-bold text-sm sm:text-base leading-tight truncate">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}</span>
+                                    <div class="flex items-center gap-1.5">
+                                        ${badge}
+                                        <span class="sm:hidden text-[10px] font-semibold text-slate-400">${inv.transactions.length} itens</span>
+                                    </div>
                                 </div>
-                                <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 font-semibold whitespace-nowrap shrink-0">${inv.transactions.length} itens</span>
+                                <span class="hidden sm:inline-flex text-xs px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 font-semibold whitespace-nowrap shrink-0">${inv.transactions.length} itens</span>
                             </div>
-                            <p class="text-2xl font-bold ${inv.isPreview ? 'text-amber-500' : 'text-rose-500'}">${formatBRL(total)}</p>
+                            <p class="text-lg sm:text-2xl font-bold whitespace-nowrap shrink-0 ${inv.isPreview ? 'text-amber-500' : 'text-rose-500'}">${formatBRL(total)}</p>
                         </button>
                     `;
                 }).join('');
@@ -3120,14 +3406,16 @@ Regras obrigatórias:
             if (!topSubcategories.length) return;
 
             const isDark = state.theme === 'dark';
+            const isMobile = window.innerWidth < 640;
             const textColor = isDark ? '#cbd5e1' : '#475569';
             const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
+            const rawLabels = topSubcategories.map(entry => selectedCategory === 'all'
+                ? `${entry.category} · ${entry.subcategory}`
+                : entry.subcategory);
             chartInstances.monthSubcategories = new Chart(canvas, {
                 type: 'bar',
                 data: {
-                    labels: topSubcategories.map(entry => selectedCategory === 'all'
-                        ? `${entry.category} · ${entry.subcategory}`
-                        : entry.subcategory),
+                    labels: rawLabels,
                     datasets: [{
                         data: topSubcategories.map(entry => entry.amount),
                         backgroundColor: topSubcategories.map(entry => getCategoryColor(entry.category)),
@@ -3140,16 +3428,29 @@ Regras obrigatórias:
                     maintainAspectRatio: false,
                     plugins: {
                         legend: { display: false },
-                        tooltip: { callbacks: { label: context => formatBRL(context.raw) } }
+                        tooltip: {
+                            callbacks: {
+                                title: contexts => rawLabels[contexts[0]?.dataIndex] || '',
+                                label: context => formatBRL(context.raw)
+                            }
+                        }
                     },
                     scales: {
                         x: {
                             beginAtZero: true,
-                            ticks: { color: textColor, callback: value => formatBRL(value) },
+                            ticks: { color: textColor, font: { size: isMobile ? 10 : 12 }, callback: value => formatCompactAxisBRL(value) },
                             grid: { color: gridColor }
                         },
                         y: {
-                            ticks: { color: textColor, autoSkip: false },
+                            ticks: {
+                                color: textColor,
+                                autoSkip: false,
+                                font: { size: isMobile ? 10 : 12 },
+                                callback: function(value) {
+                                    const label = this.getLabelForValue(value);
+                                    return isMobile ? truncateChartLabel(label, 18) : label;
+                                }
+                            },
                             grid: { display: false }
                         }
                     }
@@ -3304,11 +3605,62 @@ Regras obrigatórias:
             const filteredTotal = filtered.reduce((s, t) => s + t.amount, 0);
             document.getElementById('filter-result-count').textContent = filtered.length;
             document.getElementById('filter-result-total').textContent = formatBRL(filteredTotal);
+            updateMonthFilterBadge();
 
             const tbody = document.getElementById('transactions-table-body');
+            const mobileList = document.getElementById('transactions-mobile-list');
             if (filtered.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">Nenhum lançamento encontrado com os filtros atuais.</td></tr>';
+                if (mobileList) {
+                    mobileList.innerHTML = '<div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">Nenhum lançamento encontrado com os filtros atuais.</div>';
+                }
                 return;
+            }
+
+            if (mobileList) {
+                mobileList.innerHTML = filtered.map(t => {
+                    const catColor = getCategoryColor(t.category);
+                    const subList = [...getSubcategoryList(t.category)];
+                    if (t.subcategory && !subList.includes(t.subcategory)) subList.push(t.subcategory);
+                    const typeBadge = `${t.type || ''}${t.installmentTotal ? ` ${t.installmentCurrent}/${t.installmentTotal}` : ''}`;
+                    return `
+                        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold leading-snug break-words">${escapeHtml(t.description)}</p>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                        <span>${formatDateBR(t.date)} · ${getWeekdayAbbreviation(t.date)}</span>
+                                        <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-surface-800 text-[10px] font-medium">${escapeHtml(typeBadge)}</span>
+                                    </div>
+                                    ${t.notes ? `<p class="text-[11px] text-slate-400 mt-1 line-clamp-1">${escapeHtml(t.notes)}</p>` : ''}
+                                </div>
+                                <strong class="text-sm font-bold whitespace-nowrap shrink-0 ${t.amount < 0 ? 'text-emerald-500' : ''}">${formatBRL(t.amount)}</strong>
+                            </div>
+                            <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                                <select
+                                    aria-label="Alterar categoria de ${escapeHtml(t.description)}"
+                                    data-transaction-id="${escapeHtml(t.id)}"
+                                    onchange="changeTransactionCategory(this.dataset.transactionId, this.value)"
+                                    class="flex-1 min-w-0 cursor-pointer rounded-full border-0 px-2.5 py-1.5 text-[11px] font-semibold truncate focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    style="background:${catColor}22;color:${catColor}"
+                                >
+                                    ${getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                                </select>
+                                <select
+                                    aria-label="Alterar subcategoria de ${escapeHtml(t.description)}"
+                                    data-transaction-id="${escapeHtml(t.id)}"
+                                    onchange="changeTransactionSubcategory(this.dataset.transactionId, this.value)"
+                                    class="flex-1 min-w-0 cursor-pointer rounded-full border-0 bg-slate-100 dark:bg-surface-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                >
+                                    <option value="">Sem subcat.</option>
+                                    ${subList.map(name => `<option value="${escapeHtml(name)}" ${name === t.subcategory ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
+                                </select>
+                                <button onclick="openEditTransactionModal('${escapeHtml(t.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-500 hover:bg-indigo-500/10 shrink-0" title="Editar">✎</button>
+                                <button onclick="deleteTransaction('${escapeHtml(t.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 shrink-0" title="Excluir">✕</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
             }
 
             tbody.innerHTML = filtered.map(t => `
@@ -3404,11 +3756,68 @@ Regras obrigatórias:
                 transactions.reduce((sum, transaction) => sum + transaction.amount, 0)
             );
 
+            const mobileList = document.getElementById('all-transactions-mobile-list');
+            const mobileSelectBar = document.getElementById('all-transactions-mobile-select-bar');
+            if (mobileSelectBar) mobileSelectBar.classList.toggle('hidden', !transactions.length);
+
             if (!transactions.length) {
                 tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">${invoiceKeys.length ? 'Nenhum lançamento encontrado com os filtros atuais.' : 'Nenhuma fatura importada ainda.'}</td></tr>`;
+                if (mobileList) {
+                    mobileList.innerHTML = `<div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">${invoiceKeys.length ? 'Nenhum lançamento encontrado com os filtros atuais.' : 'Nenhuma fatura importada ainda.'}</div>`;
+                }
                 updateAllTransactionSelectionUi();
                 if (window.lucide) lucide.createIcons();
                 return;
+            }
+
+            if (mobileList) {
+                mobileList.innerHTML = transactions.map(transaction => {
+                    const subcategories = [...getSubcategoryList(transaction.category)];
+                    if (transaction.subcategory && !subcategories.includes(transaction.subcategory)) subcategories.push(transaction.subcategory);
+                    const catColor = getCategoryColor(transaction.category);
+                    const isChecked = selectedAllTransactionKeys.has(allTransactionSelectionKey(transaction.invoiceKey, transaction.id));
+                    const typeBadge = `${transaction.type}${transaction.installmentTotal ? ` ${transaction.installmentCurrent}/${transaction.installmentTotal}` : ''}`;
+                    return `
+                        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+                            <div class="flex items-start gap-2.5">
+                                <input type="checkbox" aria-label="Selecionar lançamento de ${escapeHtml(transaction.description)}" data-invoice-key="${escapeHtml(transaction.invoiceKey)}" data-transaction-id="${escapeHtml(transaction.id)}" ${isChecked ? 'checked' : ''} onchange="toggleAllTransactionRowSelection(this)" class="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <p class="text-sm font-semibold leading-snug break-words">${escapeHtml(transaction.description)}</p>
+                                        <strong class="text-sm font-bold whitespace-nowrap shrink-0 ${transaction.amount < 0 ? 'text-emerald-500' : ''}">${formatBRL(transaction.amount)}</strong>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                        <span class="px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-500 font-semibold text-[10px]">${escapeHtml(transaction.invoiceLabel)}</span>
+                                        <span>${formatDateBR(transaction.date)} · ${getWeekdayAbbreviation(transaction.date)}</span>
+                                        <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-surface-800 text-[10px] font-medium">${escapeHtml(typeBadge)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 pl-6 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                                <select
+                                    aria-label="Alterar categoria de ${escapeHtml(transaction.description)}"
+                                    data-invoice-key="${escapeHtml(transaction.invoiceKey)}"
+                                    data-transaction-id="${escapeHtml(transaction.id)}"
+                                    onchange="changeAllTransactionCategory(this, this.value)"
+                                    class="flex-1 min-w-0 cursor-pointer rounded-full border-0 px-2.5 py-1.5 text-[11px] font-semibold truncate focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    style="background:${catColor}22;color:${catColor}"
+                                >
+                                    ${getSortedCategories().map(category => `<option value="${escapeHtml(category.name)}" ${category.name === transaction.category ? 'selected' : ''}>${escapeHtml(category.name)}</option>`).join('')}
+                                </select>
+                                <select
+                                    aria-label="Alterar subcategoria de ${escapeHtml(transaction.description)}"
+                                    data-invoice-key="${escapeHtml(transaction.invoiceKey)}"
+                                    data-transaction-id="${escapeHtml(transaction.id)}"
+                                    onchange="changeAllTransactionSubcategory(this, this.value)"
+                                    class="flex-1 min-w-0 cursor-pointer rounded-full border-0 bg-slate-100 dark:bg-surface-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                >
+                                    <option value="">Sem subcat.</option>
+                                    ${subcategories.map(name => `<option value="${escapeHtml(name)}" ${name === transaction.subcategory ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
             }
 
             tbody.innerHTML = transactions.map(transaction => {
@@ -3500,7 +3909,9 @@ Regras obrigatórias:
             const toolbar = document.getElementById('all-transactions-bulk-toolbar');
             const count = document.getElementById('all-transactions-selected-count');
             const tbody = document.getElementById('all-transactions-table-body');
+            const mobileList = document.getElementById('all-transactions-mobile-list');
             const selectVisible = document.getElementById('all-transactions-select-visible');
+            const selectVisibleMobile = document.getElementById('all-transactions-select-visible-mobile');
             if (!toolbar || !count || !tbody || !selectVisible) return;
 
             for (const key of selectedAllTransactionKeys) {
@@ -3514,11 +3925,25 @@ Regras obrigatórias:
             count.textContent = selectedAllTransactionKeys.size;
             toolbar.classList.toggle('hidden', selectedAllTransactionKeys.size === 0);
             const visibleCheckboxes = [...tbody.querySelectorAll('input[data-invoice-key][data-transaction-id]')];
+            visibleCheckboxes.forEach(checkbox => {
+                checkbox.checked = selectedAllTransactionKeys.has(allTransactionSelectionKey(checkbox.dataset.invoiceKey, checkbox.dataset.transactionId));
+            });
+            if (mobileList) {
+                mobileList.querySelectorAll('input[data-invoice-key][data-transaction-id]').forEach(checkbox => {
+                    checkbox.checked = selectedAllTransactionKeys.has(allTransactionSelectionKey(checkbox.dataset.invoiceKey, checkbox.dataset.transactionId));
+                });
+            }
             const selectedVisibleCount = visibleCheckboxes.filter(checkbox =>
                 selectedAllTransactionKeys.has(allTransactionSelectionKey(checkbox.dataset.invoiceKey, checkbox.dataset.transactionId))
             ).length;
-            selectVisible.checked = visibleCheckboxes.length > 0 && selectedVisibleCount === visibleCheckboxes.length;
-            selectVisible.indeterminate = selectedVisibleCount > 0 && selectedVisibleCount < visibleCheckboxes.length;
+            const allChecked = visibleCheckboxes.length > 0 && selectedVisibleCount === visibleCheckboxes.length;
+            const isIndeterminate = selectedVisibleCount > 0 && selectedVisibleCount < visibleCheckboxes.length;
+            selectVisible.checked = allChecked;
+            selectVisible.indeterminate = isIndeterminate;
+            if (selectVisibleMobile) {
+                selectVisibleMobile.checked = allChecked;
+                selectVisibleMobile.indeterminate = isIndeterminate;
+            }
         }
 
         function toggleAllTransactionRowSelection(checkbox) {
@@ -3896,7 +4321,7 @@ Regras obrigatórias:
         function deleteCurrentMonth() {
             if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
             delete state.invoices[currentMonthKey];
-            saveState();
+            saveState(true);
             showToast('Fatura removida.', 'info');
             navigateTo('dashboard');
         }
@@ -3955,7 +4380,7 @@ Regras obrigatórias:
             state.defaultCategory = 'Outros';
             state.merchantRules = {};
             state.subcategories = {};
-            saveState();
+            saveState(true);
             navigateTo('dashboard');
             showToast('Todos os dados foram limpos.', 'info');
         }
