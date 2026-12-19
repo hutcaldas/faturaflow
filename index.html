@@ -167,6 +167,9 @@
                     <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Faturas Mensais</p>
                     <span id="sidebar-month-count" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500">0</span>
                 </div>
+                <button onclick="createNextMonthPreview()" class="w-full mb-2 px-3 py-2 rounded-xl text-xs font-semibold border border-dashed border-amber-400/60 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 flex items-center justify-center gap-1.5 transition-colors">
+                    <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> Prévia do Próximo Mês
+                </button>
                 <div id="sidebar-months-list" class="space-y-1"></div>
             </div>
         </nav>
@@ -201,26 +204,12 @@
                     <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Dashboard Geral</h2>
                     <p class="text-sm text-slate-500 dark:text-slate-400">Visão consolidada de todas as suas faturas importadas</p>
                 </div>
-                <button onclick="openImportModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm w-fit">
-                    <i data-lucide="plus" class="w-4 h-4"></i> Nova Fatura
-                </button>
-            </div>
-
-            <!-- Empty State Banner (shown when no invoices exist) -->
-            <div id="dashboard-empty" class="hidden rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white/50 dark:bg-surface-900/50 p-10 text-center">
-                <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto mb-4">
-                    <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
-                </div>
-                <h3 class="text-xl font-bold mb-2">Nenhuma fatura importada ainda</h3>
-                <p class="text-slate-500 dark:text-slate-400 max-w-md mx-auto text-sm mb-6">
-                    Importe o PDF da sua fatura fechada (Nubank, Itaú, Bradesco, Inter, Santander, etc.), cole o texto ou carregue uma fatura de exemplo para ver seus gráficos e projeções.
-                </p>
-                <div class="flex flex-wrap items-center justify-center gap-3">
-                    <button onclick="openImportModal()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center gap-2 shadow-lg shadow-indigo-600/20">
-                        <i data-lucide="upload-cloud" class="w-4 h-4"></i> Importar PDF
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="createNextMonthPreview()" class="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 font-semibold text-sm flex items-center justify-center gap-2 transition-colors w-fit">
+                        <i data-lucide="calendar-plus" class="w-4 h-4"></i> Criar Prévia
                     </button>
-                    <button onclick="loadSampleInvoice()" class="px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-surface-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm flex items-center gap-2">
-                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> Testar com Exemplo
+                    <button onclick="openImportModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm w-fit">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Nova Fatura
                     </button>
                 </div>
             </div>
@@ -342,7 +331,10 @@
                         <i data-lucide="arrow-left" class="w-5 h-5"></i>
                     </button>
                     <div>
-                        <h2 id="month-view-title" class="text-2xl sm:text-3xl font-bold tracking-tight">Mês / Ano</h2>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h2 id="month-view-title" class="text-2xl sm:text-3xl font-bold tracking-tight">Mês / Ano</h2>
+                            <span id="month-preview-badge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">Prévia · Fatura Aberta</span>
+                        </div>
                         <p id="month-view-subtitle" class="text-sm text-slate-500 dark:text-slate-400">Detalhamento completo da fatura</p>
                     </div>
                 </div>
@@ -1572,9 +1564,12 @@
                 const inv = state.invoices[key];
                 const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
                 const active = currentView === 'month' && currentMonthKey === key;
+                const previewTag = inv.isPreview
+                    ? '<span class="ml-1.5 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">Prévia</span>'
+                    : '';
                 return `
                     <button onclick="navigateTo('month', '${key}')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-colors ${active ? 'bg-indigo-500/10 text-indigo-500 font-semibold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 font-medium'}">
-                        <span class="truncate">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}</span>
+                        <span class="truncate flex items-center">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}${previewTag}</span>
                         <span class="text-xs opacity-80">${formatBRL(total)}</span>
                     </button>
                 `;
@@ -2148,6 +2143,7 @@ Regras obrigatórias:
             const month = document.getElementById('review-month').value;
             const year = String(document.getElementById('review-year').value || '2026');
             const key = `${year}-${month}`;
+            const replacedPreview = Boolean(state.invoices[key]?.isPreview);
 
             pendingImportTransactions.forEach(transaction => {
                 registerSubcategory(transaction.category, transaction.subcategory);
@@ -2156,12 +2152,115 @@ Regras obrigatórias:
                 key,
                 month,
                 year,
+                isPreview: false,
                 transactions: pendingImportTransactions.map(t => ({ ...t }))
             };
+            syncFuturePreviews();
             saveState();
             closeModal('modal-import');
-            showToast(`Fatura de ${MONTH_NAMES[month] || month}/${year} salva com sucesso!`, 'success');
+            showToast(
+                replacedPreview
+                    ? `Prévia de ${MONTH_NAMES[month] || month}/${year} substituída pela fatura oficial!`
+                    : `Fatura de ${MONTH_NAMES[month] || month}/${year} salva com sucesso!`,
+                'success'
+            );
             navigateTo('month', key);
+        }
+
+        function syncFuturePreviews() {
+            const allKeys = Object.keys(state.invoices).sort();
+            const closedKeys = allKeys.filter(k => !state.invoices[k].isPreview);
+            if (closedKeys.length === 0) return 0;
+
+            const baseKey = closedKeys[closedKeys.length - 1];
+            const baseInv = state.invoices[baseKey];
+            const baseYear = parseInt(baseInv.year, 10);
+            const baseMonth = parseInt(baseInv.month, 10);
+
+            // Descobre o maior número de parcelas restantes entre os parcelamentos vigentes
+            let maxRemaining = 0;
+            (baseInv.transactions || []).forEach(t => {
+                if (t.type === 'Parcelado' && t.installmentCurrent && t.installmentTotal) {
+                    const rem = Number(t.installmentTotal) - Number(t.installmentCurrent);
+                    if (rem > maxRemaining) maxRemaining = rem;
+                }
+            });
+
+            // Remove prévias antigas posteriores à última fatura fechada para reconstruir sem duplicatas
+            allKeys.forEach(k => {
+                if (state.invoices[k].isPreview && k > baseKey) {
+                    delete state.invoices[k];
+                }
+            });
+
+            if (maxRemaining <= 0) return 0;
+
+            const subscriptionCategory = state.categories.find(c => /assinatur/i.test(c.name))?.name || 'Assinaturas';
+            let year = baseYear;
+            let month = baseMonth;
+            let createdCount = 0;
+
+            for (let offset = 1; offset <= maxRemaining; offset++) {
+                month++;
+                if (month > 12) {
+                    month = 1;
+                    year++;
+                }
+                const monthStr = String(month).padStart(2, '0');
+                const yearStr = String(year);
+                const nextKey = `${yearStr}-${monthStr}`;
+
+                // Nunca sobrescreve uma fatura fechada
+                if (state.invoices[nextKey] && !state.invoices[nextKey].isPreview) continue;
+
+                const previewTransactions = [];
+                (baseInv.transactions || []).forEach(t => {
+                    const isActiveInstallment = t.type === 'Parcelado' && t.installmentCurrent && t.installmentTotal;
+                    if (isActiveInstallment) {
+                        const rem = Number(t.installmentTotal) - Number(t.installmentCurrent);
+                        if (offset <= rem) {
+                            previewTransactions.push({
+                                ...t,
+                                id: 'tx_prev_' + offset + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                                date: `${yearStr}-${monthStr}-${(t.date || '01').slice(-2)}`,
+                                installmentCurrent: Number(t.installmentCurrent) + offset,
+                                notes: t.notes ? `${t.notes} • Prévia` : 'Prévia (parcela projetada)'
+                            });
+                        }
+                    } else if (t.amount > 0 && (t.type === 'Fixo' || t.category === subscriptionCategory)) {
+                        previewTransactions.push({
+                            ...t,
+                            id: 'tx_prev_' + offset + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                            date: `${yearStr}-${monthStr}-${(t.date || '01').slice(-2)}`,
+                            notes: t.notes ? `${t.notes} • Prévia` : 'Prévia (assinatura/fixo)'
+                        });
+                    }
+                });
+
+                state.invoices[nextKey] = {
+                    key: nextKey,
+                    month: monthStr,
+                    year: yearStr,
+                    isPreview: true,
+                    transactions: previewTransactions
+                };
+                createdCount++;
+            }
+
+            return createdCount;
+        }
+
+        function createNextMonthPreview() {
+            const count = syncFuturePreviews();
+            saveState();
+            renderSidebar();
+            if (currentView === 'dashboard') renderDashboard();
+            showToast(
+                count > 0
+                    ? `${count} fatura(s) futura(s) gerada(s) automaticamente!`
+                    : 'Nenhuma parcela pendente para gerar prévias.',
+                count > 0 ? 'success' : 'info'
+            );
         }
 
         function loadSampleInvoice() {
@@ -2195,6 +2294,7 @@ Regras obrigatórias:
             ];
 
             sampleMonths.forEach(m => { state.invoices[m.key] = m; });
+            syncFuturePreviews();
             saveState();
             renderDashboard();
             renderSidebar();
@@ -2374,12 +2474,12 @@ Regras obrigatórias:
                     const inv = state.invoices[k];
                     const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
                     return `
-                        <button onclick="navigateTo('month', '${k}')" class="text-left bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 rounded-2xl p-5 shadow-sm transition-all">
+                        <button onclick="navigateTo('month', '${k}')" class="text-left bg-white dark:bg-surface-900 border ${inv.isPreview ? 'border-amber-400/60 dark:border-amber-500/40 border-dashed' : 'border-slate-200 dark:border-slate-800'} hover:border-indigo-500 rounded-2xl p-5 shadow-sm transition-all">
                             <div class="flex items-center justify-between mb-2">
-                                <span class="font-bold text-base">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}</span>
+                                <span class="font-bold text-base flex items-center gap-2">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}${inv.isPreview ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">Prévia</span>' : ''}</span>
                                 <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 font-semibold">${inv.transactions.length} itens</span>
                             </div>
-                            <p class="text-2xl font-bold text-indigo-500">${formatBRL(total)}</p>
+                            <p class="text-2xl font-bold ${inv.isPreview ? 'text-amber-500' : 'text-indigo-500'}">${formatBRL(total)}</p>
                         </button>
                     `;
                 }).join('');
@@ -2392,15 +2492,21 @@ Regras obrigatórias:
             const inv = state.invoices[monthKey];
             if (!inv) return;
 
-            document.getElementById('month-view-title').textContent = `${MONTH_NAMES[inv.month] || inv.month} ${inv.year}`;
-            document.getElementById('month-view-subtitle').textContent = `${inv.transactions.length} lançamentos registrados`;
-
-            const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
+            const total = inv.transactions.reduce((sum, transaction) => sum + (Number(transaction.amount) || 0), 0);
             const avg = inv.transactions.length ? total / inv.transactions.length : 0;
-            const instTotal = inv.transactions.filter(t => t.type === 'Parcelado').reduce((s, t) => s + t.amount, 0);
+            const instTotal = inv.transactions
+                .filter(transaction => transaction.type === 'Parcelado' && Number(transaction.amount) > 0)
+                .reduce((sum, transaction) => sum + (Number(transaction.amount) || 0), 0);
+
+            document.getElementById('month-view-title').textContent = `${MONTH_NAMES[inv.month] || inv.month} ${inv.year}`;
+            const previewBadge = document.getElementById('month-preview-badge');
+            if (previewBadge) previewBadge.classList.toggle('hidden', !inv.isPreview);
+            document.getElementById('month-view-subtitle').textContent = inv.isPreview
+                ? `${transactions.length} lançamentos na prévia (adicione novas compras ou importe o PDF quando fechar)`
+                : `${transactions.length} lançamentos registrados`;
 
             document.getElementById('month-kpi-total').textContent = formatBRL(total);
-            document.getElementById('month-kpi-count').textContent = inv.transactions.length;
+            document.getElementById('month-kpi-count').textContent = transactions.length;
             document.getElementById('month-kpi-avg').textContent = formatBRL(avg);
             document.getElementById('month-kpi-installments').textContent = formatBRL(instTotal);
 
@@ -2646,7 +2752,7 @@ Regras obrigatórias:
                     break;
                 case 'weekday':
                     comparison = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(a.date))
-                        - ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(b.date));
+- ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(b.date));
                     break;
                 case 'description':
                     comparison = String(a.description || '').localeCompare(String(b.description || ''), 'pt-BR', { sensitivity: 'base' });
@@ -3016,7 +3122,7 @@ Regras obrigatórias:
                     break;
                 case 'weekday':
                     comparison = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(a.date))
-                        - ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(b.date));
+- ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(b.date));
                     break;
                 case 'description':
                     comparison = String(a.description || '').localeCompare(String(b.description || ''), 'pt-BR', { sensitivity: 'base' });
@@ -3278,6 +3384,7 @@ Regras obrigatórias:
                 list.push(txData);
             }
             learnMerchantRule(txData.description, txData.category, txData.subcategory);
+            syncFuturePreviews();
             saveState();
             closeModal('modal-transaction');
             renderMonthView(currentMonthKey);
@@ -3365,6 +3472,8 @@ Regras obrigatórias:
         // --- App Bootstrap ---
         document.addEventListener('DOMContentLoaded', () => {
             loadState();
+            syncFuturePreviews();
+            saveState();
             applyTheme();
             renderSidebar();
             renderDashboard();
