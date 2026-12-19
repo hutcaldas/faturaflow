@@ -2211,12 +2211,12 @@ Regras obrigatórias:
                     <td class="py-1.5 px-3 whitespace-nowrap text-center font-medium text-slate-500 dark:text-slate-400">${getWeekdayAbbreviation(t.date)}</td>
                     <td class="py-1.5 px-3 font-medium truncate max-w-[320px]" title="${t.description}${t.notes ? ' — ' + t.notes : ''}">${t.description}${t.notes ? ` <span class="text-[11px] text-slate-400 font-normal">• ${t.notes}</span>` : ''}</td>
                     <td class="py-1.5 px-3 whitespace-nowrap text-center">
-                        <div class="flex flex-row flex-wrap items-center justify-center gap-1">
+                        <div class="flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap">
                         <select
                             aria-label="Alterar categoria de ${escapeHtml(t.description)}"
                             data-transaction-id="${escapeHtml(t.id)}"
                             onchange="changeTransactionCategory(this.dataset.transactionId, this.value)"
-                            class="inline-flex max-w-full cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-center text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-center text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             style="background:${getCategoryColor(t.category)}22;color:${getCategoryColor(t.category)}"
                         >
                             ${state.categories.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
@@ -2225,7 +2225,7 @@ Regras obrigatórias:
                             aria-label="Alterar subcategoria de ${escapeHtml(t.description)}"
                             data-transaction-id="${escapeHtml(t.id)}"
                             onchange="changeTransactionSubcategory(this.dataset.transactionId, this.value)"
-                            class="inline-flex max-w-full cursor-pointer appearance-none rounded-full border-0 bg-slate-100 px-2 py-0.5 text-center text-[11px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-surface-800 dark:text-slate-300"
+                            class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-slate-100 px-2 py-0.5 text-center text-[11px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-surface-800 dark:text-slate-300"
                         >
                             <option value="">Sem subcategoria</option>
                             ${getSubcategoryList(t.category).map(name => `<option value="${escapeHtml(name)}" ${name === t.subcategory ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
