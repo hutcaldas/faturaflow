@@ -2660,7 +2660,7 @@ Regras obrigatórias:
             );
         }
 
-        function updateFutureMerchantCategories(sourceTransaction, category, sourceInvoiceKey = currentMonthKey) {
+        function updateFutureMerchantCategories(sourceTransaction, category, sourceInvoiceKey = currentMonthKey, subcategory) {
             const merchantKey = normalizeMerchantKey(sourceTransaction.description);
             if (!merchantKey) return 0;
 
@@ -2669,8 +2669,11 @@ Regras obrigatórias:
                 if (invoiceKey <= sourceInvoiceKey) return;
                 (invoice.transactions || []).forEach(transaction => {
                     if (normalizeMerchantKey(transaction.description) !== merchantKey) return;
-                    if (transaction.category === category) return;
+                    const categoryChanged = transaction.category !== category;
+                    const subcategoryChanged = subcategory !== undefined && (transaction.subcategory || '') !== subcategory;
+                    if (!categoryChanged && !subcategoryChanged) return;
                     transaction.category = category;
+                    if (subcategory !== undefined) transaction.subcategory = subcategory;
                     registerSubcategory(category, transaction.subcategory);
                     updatedCount++;
                 });
@@ -2703,26 +2706,33 @@ Regras obrigatórias:
 
             const previousTransactions = [...(state.invoices[previousInvoiceKey].transactions || [])]
                 .sort((a, b) => String(b.date).localeCompare(String(a.date)));
-            const previousCategories = new Map();
+            const previousClassifications = new Map();
             previousTransactions.forEach(transaction => {
                 const merchantKey = normalizeMerchantKey(transaction.description);
+                const subcategory = String(transaction.subcategory || '').trim();
                 if (
                     merchantKey &&
-                    !previousCategories.has(merchantKey) &&
+                    !previousClassifications.has(merchantKey) &&
                     state.categories.some(category => category.name === transaction.category)
-                ) previousCategories.set(merchantKey, transaction.category);
+                ) previousClassifications.set(merchantKey, {
+                    category: transaction.category,
+                    subcategory
+                });
             });
 
             let updatedCount = 0;
             const currentTransactions = state.invoices[currentMonthKey].transactions || [];
             currentTransactions.forEach(transaction => {
-                const category = previousCategories.get(normalizeMerchantKey(transaction.description));
-                if (!category || transaction.category === category) return;
+                const classification = previousClassifications.get(normalizeMerchantKey(transaction.description));
+                if (!classification) return;
+                const { category, subcategory } = classification;
+                if (transaction.category === category && (transaction.subcategory || '') === subcategory) return;
 
                 transaction.category = category;
-                registerSubcategory(category, transaction.subcategory);
-                learnMerchantRule(transaction.description, category, transaction.subcategory || '');
-                updateFutureMerchantCategories(transaction, category, currentMonthKey);
+                transaction.subcategory = subcategory;
+                registerSubcategory(category, subcategory);
+                learnMerchantRule(transaction.description, category, subcategory);
+                updateFutureMerchantCategories(transaction, category, currentMonthKey, subcategory);
                 updatedCount++;
             });
 
