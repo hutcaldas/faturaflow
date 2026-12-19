@@ -146,6 +146,10 @@
                         <i data-lucide="tags" class="w-4 h-4"></i>
                         Gerenciar Categorias
                     </button>
+                    <button onclick="openSubcategoriesModal()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors">
+                        <i data-lucide="list-tree" class="w-4 h-4"></i>
+                        Gerenciar Subcategorias
+                    </button>
                     <button onclick="openApiKeyModal()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors">
                         <i data-lucide="key-round" class="w-4 h-4"></i>
                         Configurar Chave (IA)
@@ -650,11 +654,14 @@
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-medium text-slate-500 mb-1">Categoria</label>
-                        <select id="tx-category" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"></select>
+                        <select id="tx-category" onchange="populateTxSubcategorySelect()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"></select>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-500 mb-1">Subcategoria (opcional)</label>
-                        <input type="text" id="tx-subcategory" placeholder="Ex: Restaurante, Delivery, Uber..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                        <div class="flex gap-2">
+                            <select id="tx-subcategory" class="min-w-0 flex-1 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"></select>
+                            <button type="button" onclick="openSubcategoriesModal(document.getElementById('tx-category').value)" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:border-indigo-500" title="Gerenciar subcategorias">Gerenciar</button>
+                        </div>
                     </div>
                 </div>
                 <div>
@@ -706,6 +713,30 @@
                 <div id="categories-list" class="max-h-72 overflow-y-auto space-y-2 pr-1">
                     <!-- Populated via JS -->
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: MANAGE SUBCATEGORIES -->
+    <div id="modal-subcategories" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden my-auto fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-lg">Gerenciar Subcategorias</h3>
+                <button onclick="closeModal('modal-subcategories')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label for="manage-subcategory-category" class="block text-xs font-medium text-slate-500 mb-1">Categoria</label>
+                    <select id="manage-subcategory-category" onchange="renderSubcategoriesModal()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"></select>
+                </div>
+                <form onsubmit="addSubcategory(event)" class="flex gap-2">
+                    <input type="text" id="new-subcategory-name" required placeholder="Nova subcategoria" class="flex-1 min-w-0 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">Adicionar</button>
+                </form>
+                <p class="text-[11px] text-slate-500">A lista é separada por categoria. Remover uma opção não altera lançamentos já salvos.</p>
+                <div id="subcategories-list" class="max-h-72 overflow-y-auto space-y-2 pr-1"></div>
             </div>
         </div>
     </div>
@@ -768,7 +799,8 @@
             theme: 'dark',
             categories: [...DEFAULT_CATEGORIES],
             invoices: {}, // key: "YYYY-MM", value: { key, month, year, transactions: [] }
-            merchantRules: {} // key: normalized merchant name, value: { category, subcategory }
+            merchantRules: {}, // key: normalized merchant name, value: { category, subcategory }
+            subcategories: {}
         };
 
         let currentView = 'dashboard';
@@ -793,12 +825,15 @@
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
+                    const hasSubcategories = parsed.subcategories && typeof parsed.subcategories === 'object' && !Array.isArray(parsed.subcategories);
                     state = {
                         theme: parsed.theme || 'dark',
                         categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES],
                         invoices: parsed.invoices || {},
-                        merchantRules: parsed.merchantRules || {}
+                        merchantRules: parsed.merchantRules || {},
+                        subcategories: hasSubcategories ? parsed.subcategories : {}
                     };
+                    if (!hasSubcategories) migrateSubcategoriesFromExistingData();
                 }
             } catch (e) {
                 console.error('Erro ao carregar localStorage:', e);
@@ -936,11 +971,108 @@
             });
 
             state.categories.splice(idx, 1);
+            delete state.subcategories[cat.name];
             saveState();
             renderCategoriesModal();
             if (currentView === 'dashboard') renderDashboard();
             else if (currentView === 'month' && currentMonthKey) renderMonthView(currentMonthKey);
             showToast(`Categoria "${cat.name}" removida.`, 'info');
+        }
+
+        function getSubcategoryList(category) {
+            if (!category) return [];
+            if (!state.subcategories || typeof state.subcategories !== 'object' || Array.isArray(state.subcategories)) {
+                state.subcategories = {};
+            }
+            if (!Array.isArray(state.subcategories[category])) state.subcategories[category] = [];
+            return state.subcategories[category];
+        }
+
+        function registerSubcategory(category, subcategory) {
+            const name = String(subcategory || '').trim();
+            if (!category || !name) return;
+            const list = getSubcategoryList(category);
+            if (!list.some(item => String(item).toLowerCase() === name.toLowerCase())) list.push(name);
+        }
+
+        function migrateSubcategoriesFromExistingData() {
+            Object.values(state.invoices || {}).forEach(invoice => {
+                (invoice.transactions || []).forEach(transaction => {
+                    registerSubcategory(transaction.category, transaction.subcategory);
+                });
+            });
+            Object.values(state.merchantRules || {}).forEach(rule => {
+                registerSubcategory(rule.category, rule.subcategory);
+            });
+        }
+
+        function openSubcategoriesModal(preferredCategory = '') {
+            const categorySelect = document.getElementById('manage-subcategory-category');
+            categorySelect.innerHTML = state.categories.map(category =>
+                `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`
+            ).join('');
+            const selectedCategory = state.categories.some(category => category.name === preferredCategory)
+                ? preferredCategory
+                : (state.categories[0]?.name || '');
+            categorySelect.value = selectedCategory;
+            renderSubcategoriesModal();
+            openModal('modal-subcategories');
+        }
+
+        function renderSubcategoriesModal() {
+            const category = document.getElementById('manage-subcategory-category').value;
+            const listElement = document.getElementById('subcategories-list');
+            if (!listElement) return;
+
+            const subcategories = getSubcategoryList(category);
+            listElement.innerHTML = subcategories.length
+                ? subcategories.map((name, idx) => `
+                    <div class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-800">
+                        <span class="inline-flex max-w-full items-center rounded-full bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-500">${escapeHtml(name)}</span>
+                        <button type="button" onclick="deleteSubcategory(${idx})" class="shrink-0 text-rose-500 hover:bg-rose-500/10 p-1 rounded-lg text-xs" title="Remover da lista">✕</button>
+                    </div>
+                `).join('')
+                : '<p class="py-3 text-center text-xs text-slate-400">Nenhuma subcategoria cadastrada para esta categoria.</p>';
+        }
+
+        function addSubcategory(event) {
+            event.preventDefault();
+            const category = document.getElementById('manage-subcategory-category').value;
+            const nameInput = document.getElementById('new-subcategory-name');
+            const name = (nameInput.value || '').trim();
+            if (!category || !name) return;
+
+            if (getSubcategoryList(category).some(item => item.toLowerCase() === name.toLowerCase())) {
+                showToast('Essa subcategoria já existe nesta categoria.', 'error');
+                return;
+            }
+
+            registerSubcategory(category, name);
+            saveState();
+            nameInput.value = '';
+            renderSubcategoriesModal();
+            populateTxSubcategorySelect(document.getElementById('tx-subcategory').value);
+            showToast(`Subcategoria "${name}" adicionada.`, 'success');
+        }
+
+        function deleteSubcategory(index) {
+            const category = document.getElementById('manage-subcategory-category').value;
+            const list = getSubcategoryList(category);
+            const [removed] = list.splice(index, 1);
+            if (!removed) {
+                showToast('Não foi possível remover essa subcategoria.', 'error');
+                return;
+            }
+
+            Object.values(state.merchantRules || {}).forEach(rule => {
+                if (rule.category === category && (rule.subcategory || '').toLowerCase() === removed.toLowerCase()) {
+                    rule.subcategory = '';
+                }
+            });
+            saveState();
+            renderSubcategoriesModal();
+            populateTxSubcategorySelect(document.getElementById('tx-subcategory').value);
+            showToast(`"${removed}" removida da lista. Lançamentos existentes foram mantidos.`, 'info');
         }
 
         function renderOverallCategoryLegend(catTotals, grandTotal) {
@@ -1727,6 +1859,9 @@ Regras obrigatórias:
             const year = String(document.getElementById('review-year').value || '2026');
             const key = `${year}-${month}`;
 
+            pendingImportTransactions.forEach(transaction => {
+                registerSubcategory(transaction.category, transaction.subcategory);
+            });
             state.invoices[key] = {
                 key,
                 month,
@@ -2068,7 +2203,7 @@ Regras obrigatórias:
                         >
                             ${state.categories.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                         </select>
-                        ${t.subcategory ? `<span class="ml-1 text-[11px] text-slate-400">› ${t.subcategory}</span>` : ''}
+                        ${t.subcategory ? `<span class="ml-1 inline-flex max-w-full items-center rounded-full bg-slate-100 dark:bg-surface-800 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">${escapeHtml(t.subcategory)}</span>` : ''}
                     </td>
                     <td class="py-1.5 px-3 text-[11px] whitespace-nowrap">${t.type}${t.installmentTotal ? ` (${t.installmentCurrent}/${t.installmentTotal})` : ''}</td>
                     <td class="py-1.5 px-3 text-right font-semibold whitespace-nowrap ${t.amount < 0 ? 'text-emerald-500' : ''}">${formatBRL(t.amount)}</td>
@@ -2094,6 +2229,7 @@ Regras obrigatórias:
             }
 
             transaction.category = category;
+            registerSubcategory(category, transaction.subcategory);
             learnMerchantRule(transaction.description, category, transaction.subcategory || '');
             saveState();
             renderMonthView(currentMonthKey);
@@ -2105,7 +2241,20 @@ Regras obrigatórias:
         function populateTxCategorySelect() {
             const sel = document.getElementById('tx-category');
             if (!sel) return;
-            sel.innerHTML = state.categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+            sel.innerHTML = state.categories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+        }
+
+        function populateTxSubcategorySelect(selected = '') {
+            const sel = document.getElementById('tx-subcategory');
+            const category = document.getElementById('tx-category')?.value;
+            if (!sel) return;
+
+            const subcategories = [...getSubcategoryList(category)];
+            if (selected && !subcategories.includes(selected)) subcategories.unshift(selected);
+            sel.innerHTML = '<option value="">Sem subcategoria</option>' + subcategories
+                .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+                .join('');
+            sel.value = selected;
         }
 
         function openAddTransactionModal() {
@@ -2117,7 +2266,7 @@ Regras obrigatórias:
             document.getElementById('tx-amount').value = '';
             document.getElementById('tx-desc').value = '';
             document.getElementById('tx-category').value = 'Outros';
-            document.getElementById('tx-subcategory').value = '';
+            populateTxSubcategorySelect();
             document.getElementById('tx-type').value = 'À vista';
             document.getElementById('tx-inst-cur').value = '';
             document.getElementById('tx-inst-tot').value = '';
@@ -2136,7 +2285,7 @@ Regras obrigatórias:
             document.getElementById('tx-amount').value = tx.amount;
             document.getElementById('tx-desc').value = tx.description;
             document.getElementById('tx-category').value = tx.category;
-            document.getElementById('tx-subcategory').value = tx.subcategory || '';
+            populateTxSubcategorySelect(tx.subcategory || '');
             document.getElementById('tx-type').value = tx.type;
             document.getElementById('tx-inst-cur').value = tx.installmentCurrent || '';
             document.getElementById('tx-inst-tot').value = tx.installmentTotal || '';
@@ -2162,6 +2311,7 @@ Regras obrigatórias:
             };
 
             const list = state.invoices[currentMonthKey].transactions;
+            registerSubcategory(txData.category, txData.subcategory);
             if (id) {
                 const idx = list.findIndex(t => t.id === id);
                 if (idx >= 0) list[idx] = txData;
@@ -2214,12 +2364,15 @@ Regras obrigatórias:
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (parsed && typeof parsed === 'object' && parsed.invoices) {
+                        const hasSubcategories = parsed.subcategories && typeof parsed.subcategories === 'object' && !Array.isArray(parsed.subcategories);
                         state = {
                             theme: parsed.theme || state.theme,
                             categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES],
                             invoices: parsed.invoices || {},
-                            merchantRules: parsed.merchantRules || {}
+                            merchantRules: parsed.merchantRules || {},
+                            subcategories: hasSubcategories ? parsed.subcategories : {}
                         };
+                        if (!hasSubcategories) migrateSubcategoriesFromExistingData();
                         saveState();
                         applyTheme();
                         navigateTo('dashboard');
@@ -2238,6 +2391,7 @@ Regras obrigatórias:
             state.invoices = {};
             state.categories = [...DEFAULT_CATEGORIES];
             state.merchantRules = {};
+            state.subcategories = {};
             saveState();
             navigateTo('dashboard');
             showToast('Todos os dados foram limpos.', 'info');
