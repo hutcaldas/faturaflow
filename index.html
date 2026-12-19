@@ -448,7 +448,7 @@
                         <button onclick="resetFilters()" class="text-xs font-medium text-indigo-500 hover:underline">Limpar filtros</button>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                         <div>
                             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Estabelecimento / Descrição / Tag</label>
                             <div class="relative">
@@ -460,6 +460,12 @@
                             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Categoria</label>
                             <select id="filter-category" onchange="renderMonthTable()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                                 <option value="all">Todas as categorias</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Subcategoria</label>
+                            <select id="filter-subcategory" onchange="renderMonthTable()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                <option value="all">Todas as subcategorias</option>
                             </select>
                         </div>
                         <div>
@@ -2381,6 +2387,30 @@ Regras obrigatórias:
             catFilter.innerHTML = `<option value="all">Todas as categorias</option>` + getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
             catFilter.value = state.categories.some(c => c.name === prevVal) ? prevVal : 'all';
 
+            const subcategoryFilter = document.getElementById('filter-subcategory');
+            const previousSubcategory = subcategoryFilter.value;
+            const subcategoryNames = new Map();
+            Object.values(state.subcategories || {}).forEach(list => {
+                if (!Array.isArray(list)) return;
+                list.forEach(name => {
+                    const normalized = String(name || '').trim();
+                    if (normalized) subcategoryNames.set(normalized.toLocaleLowerCase('pt-BR'), normalized);
+                });
+            });
+            inv.transactions.forEach(transaction => {
+                const normalized = String(transaction.subcategory || '').trim();
+                if (normalized) subcategoryNames.set(normalized.toLocaleLowerCase('pt-BR'), normalized);
+            });
+            const sortedSubcategoryNames = [...subcategoryNames.values()].sort((a, b) =>
+                a.localeCompare(b, 'pt-BR', { sensitivity: 'base' })
+            );
+            subcategoryFilter.innerHTML = '<option value="all">Todas as subcategorias</option><option value="__no_subcategory__">Sem subcategoria</option>' + sortedSubcategoryNames.map(name =>
+                `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
+            ).join('');
+            subcategoryFilter.value = ['all', '__no_subcategory__', ...sortedSubcategoryNames].includes(previousSubcategory)
+                ? previousSubcategory
+                : 'all';
+
             // Month Category Chart
             const catTotals = {};
             getMonthSpendingTransactions(inv).forEach(t => {
@@ -2408,12 +2438,12 @@ Regras obrigatórias:
                 });
             }
 
-            const subcategoryFilter = document.getElementById('month-subcategory-filter');
-            const selectedSubcategoryCategory = subcategoryFilter.value;
-            subcategoryFilter.innerHTML = '<option value="all">Todas as categorias</option>' + getSortedCategories().map(category =>
+            const subcategoryChartFilter = document.getElementById('month-subcategory-filter');
+            const selectedSubcategoryCategory = subcategoryChartFilter.value;
+            subcategoryChartFilter.innerHTML = '<option value="all">Todas as categorias</option>' + getSortedCategories().map(category =>
                 `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`
             ).join('');
-            subcategoryFilter.value = state.categories.some(category => category.name === selectedSubcategoryCategory)
+            subcategoryChartFilter.value = state.categories.some(category => category.name === selectedSubcategoryCategory)
                 ? selectedSubcategoryCategory
                 : 'all';
             renderMonthSubcategoryChart(monthKey);
@@ -2563,6 +2593,7 @@ Regras obrigatórias:
         function resetFilters() {
             document.getElementById('filter-search').value = '';
             document.getElementById('filter-category').value = 'all';
+            document.getElementById('filter-subcategory').value = 'all';
             document.getElementById('filter-type').value = 'all';
             document.getElementById('filter-min').value = '';
             document.getElementById('filter-max').value = '';
@@ -2611,12 +2642,19 @@ Regras obrigatórias:
             return String(a.date).localeCompare(String(b.date));
         }
 
+        function matchesSubcategoryFilter(transaction, selectedSubcategory) {
+            if (selectedSubcategory === 'all') return true;
+            if (selectedSubcategory === '__no_subcategory__') return !String(transaction.subcategory || '').trim();
+            return transaction.subcategory === selectedSubcategory;
+        }
+
         function renderMonthTable() {
             if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
             const inv = state.invoices[currentMonthKey];
             const classificationFieldWidth = getClassificationFieldWidth();
             const search = (document.getElementById('filter-search').value || '').toLowerCase().trim();
             const cat = document.getElementById('filter-category').value;
+            const subcategory = document.getElementById('filter-subcategory').value;
             const type = document.getElementById('filter-type').value;
             const min = parseFloat(document.getElementById('filter-min').value);
             const max = parseFloat(document.getElementById('filter-max').value);
@@ -2624,6 +2662,7 @@ Regras obrigatórias:
             let filtered = inv.transactions.filter(t => {
                 if (search && !(`${t.description} ${t.notes || ''} ${t.category} ${t.subcategory || ''}`).toLowerCase().includes(search)) return false;
                 if (cat !== 'all' && t.category !== cat) return false;
+                if (!matchesSubcategoryFilter(t, subcategory)) return false;
                 if (type !== 'all' && t.type !== type) return false;
                 if (!isNaN(min) && t.amount < min) return false;
                 if (!isNaN(max) && t.amount > max) return false;
