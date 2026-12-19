@@ -452,7 +452,6 @@
                         <p id="month-subcategory-empty" class="hidden absolute inset-0 flex items-center justify-center text-sm text-slate-400">Sem dados de subcategoria para exibir.</p>
                     </div>
                 </div>
-
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
@@ -528,6 +527,7 @@
                                 <select id="filter-type" onchange="renderMonthTable()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                                     <option value="all">Todos os tipos</option>
                                     <option value="À vista">À vista</option>
+                                    <option value="Recorrente">Recorrente</option>
                                     <option value="Parcelado">Parcelado</option>
                                     <option value="Fixo">Fixo</option>
                                     <option value="Variável">Variável</option>
@@ -733,6 +733,28 @@
 
             <!-- Step 1: Upload or Paste -->
             <div id="import-step-1" class="p-5 sm:p-6 space-y-5 overflow-y-auto">
+                <div class="flex gap-2 p-1 rounded-xl bg-slate-100 dark:bg-surface-950 w-fit">
+                    <button id="tab-btn-pdf" onclick="switchImportTab('pdf')" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-surface-800 shadow-sm text-indigo-500">PDF da Fatura</button>
+                    <button id="tab-btn-text" onclick="switchImportTab('text')" class="px-4 py-1.5 rounded-lg text-sm font-medium text-slate-500">Colar Texto</button>
+                </div>
+
+                <div id="import-tab-pdf" class="space-y-4">
+                    <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl p-8 cursor-pointer transition-colors">
+                        <i data-lucide="file-up" class="w-10 h-10 text-indigo-500 mb-2"></i>
+                        <span class="text-sm font-semibold">Clique para selecionar o PDF da fatura</span>
+                        <span class="text-xs text-slate-400 mt-1">Leitura visual página por página com Gemini Vision</span>
+                        <input id="pdf-file-input" type="file" accept="application/pdf" onchange="handlePDFUpload(event)" class="hidden">
+                    </label>
+                    <div id="pdf-loading" class="hidden space-y-2">
+                        <p id="pdf-loading-text" class="text-xs font-medium text-indigo-500">Preparando PDF...</p>
+                        <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-surface-800 overflow-hidden">
+                            <div id="pdf-progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width:0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="import-tab-text" class="hidden space-y-3">
+                    <textarea id="raw-text-input" rows="8" placeholder="Cole aqui as linhas da sua fatura..." class="w-full p-3 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"></textarea>
                     <button onclick="parseManualText()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2">
                         <i data-lucide="wand-2" class="w-4 h-4"></i> Analisar Texto Colado
                     </button>
@@ -865,7 +887,7 @@
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-medium text-slate-500 mb-1">Categoria</label>
-                        <select id="tx-category" onchange="populateTxSubcategorySelect()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"></select>
+                        <select id="tx-category" onchange="handleTxCategoryChange()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500"></select>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-500 mb-1">Subcategoria (opcional)</label>
@@ -879,6 +901,7 @@
                     <label class="block text-xs font-medium text-slate-500 mb-1">Tipo de Gasto</label>
                     <select id="tx-type" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                         <option value="À vista">À vista</option>
+                        <option value="Recorrente">Recorrente</option>
                         <option value="Parcelado">Parcelado</option>
                         <option value="Fixo">Fixo</option>
                         <option value="Variável">Variável</option>
@@ -1073,20 +1096,7 @@
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'faturaflow-app';
-
-        // 👇 COLE AQUI A CONFIGURAÇÃO DO SEU PROJETO FIREBASE PARA ATIVAR LOGIN E NUVEM NO GITHUB/CELULAR:
         const MANUAL_FIREBASE_CONFIG = null;
-        /* Exemplo de como deve ficar:
-        const MANUAL_FIREBASE_CONFIG = {
-            apiKey: "SUA_API_KEY",
-            authDomain: "seu-projeto.firebaseapp.com",
-            projectId: "seu-projeto",
-            storageBucket: "seu-projeto.firebasestorage.app",
-            messagingSenderId: "000000000000",
-            appId: "1:000000000000:web:xxxxxxxxxxxx"
-        };
-        */
-
         const firebaseConfig = typeof __firebase_config !== 'undefined'
             ? JSON.parse(__firebase_config)
             : MANUAL_FIREBASE_CONFIG;
@@ -1207,8 +1217,6 @@
             const userBox = document.getElementById('cloud-user-box');
             const userEmail = document.getElementById('cloud-user-email');
 
-            // Se não houver configuração da nuvem (ex: aberto localmente ou no GitHub sem config),
-            // fecha o login e abre o app normalmente sem piscar.
             if (!auth || !db) {
                 overlay?.classList.add('hidden');
                 overlay?.classList.remove('flex');
@@ -1246,7 +1254,6 @@
                     if (snap.exists() && snap.data()?.payload) {
                         callbacks.onReady(JSON.parse(snap.data().payload));
                     } else {
-                        // Se ainda não existe na nuvem, migra os dados locais (se houver)
                         callbacks.onReady(null, true);
                     }
                 } catch (e) {
@@ -1254,7 +1261,6 @@
                     callbacks.onReady(null);
                 }
 
-                // Sincronização em tempo real entre PC e celular
                 unsubscribeCloud = onSnapshot(ref, (docSnap) => {
                     if (docSnap.exists() && docSnap.data()?.payload) {
                         callbacks.onRemoteUpdate(JSON.parse(docSnap.data().payload));
@@ -1266,7 +1272,6 @@
         };
     </script>
     <script>
-        // Configure PDF.js worker
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
@@ -1292,13 +1297,12 @@
             '09': 'Setembro', '10': 'Outubro', '11': 'Novembro', '12': 'Dezembro'
         };
 
-        // App State
         let state = {
             theme: 'dark',
             categories: [...DEFAULT_CATEGORIES],
             defaultCategory: 'Outros',
-            invoices: {}, // key: "YYYY-MM", value: { key, month, year, transactions: [] }
-            merchantRules: {}, // key: normalized merchant name, value: { category, subcategory }
+            invoices: {},
+            merchantRules: {},
             subcategories: {}
         };
 
@@ -1327,7 +1331,54 @@
             monthSubcategories: null
         };
 
-        // --- Storage & Initialization ---
+        function isSubscriptionCategoryName(categoryName) {
+            return /assinatur/i.test(String(categoryName || ''));
+        }
+
+        function isAdjustmentTransaction(tx) {
+            const id = String(tx?.id || '');
+            const desc = String(tx?.description || '').trim().toLowerCase();
+            return id.startsWith('tx_adj_') || /^ajuste(?:\s|\/)/.test(desc);
+        }
+
+        function safePreviewDate(isoDate, targetYear, targetMonthStr) {
+            const rawDay = parseInt(String(isoDate || '01').slice(-2), 10) || 1;
+            const targetMonthNum = parseInt(targetMonthStr, 10);
+            const lastDayOfMonth = new Date(Number(targetYear), targetMonthNum, 0).getDate();
+            const safeDay = String(Math.min(rawDay, lastDayOfMonth)).padStart(2, '0');
+            return `${targetYear}-${targetMonthStr}-${safeDay}`;
+        }
+
+        function normalizeMerchantKey(desc) {
+            return (desc || '')
+                .toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/\b\d{1,2}\/\d{1,2}\b/g, '')
+                .replace(/[^a-z0-9]/g, '')
+                .trim();
+        }
+
+        function normalizeExistingData() {
+            Object.values(state.invoices || {}).forEach(inv => {
+                (inv.transactions || []).forEach(tx => {
+                    if (isSubscriptionCategoryName(tx.category) && tx.type !== 'Recorrente') {
+                        tx.type = 'Recorrente';
+                        tx.installmentCurrent = null;
+                        tx.installmentTotal = null;
+                    }
+                });
+            });
+
+            const cleanedRules = {};
+            Object.entries(state.merchantRules || {}).forEach(([rawKey, rule]) => {
+                const cleanKey = normalizeMerchantKey(rawKey);
+                if (cleanKey.length >= 3 && rule && rule.category) {
+                    cleanedRules[cleanKey] = rule;
+                }
+            });
+            state.merchantRules = cleanedRules;
+        }
+
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -1347,6 +1398,7 @@
                         subcategories: hasSubcategories ? parsed.subcategories : {}
                     };
                     if (!hasSubcategories) migrateSubcategoriesFromExistingData();
+                    normalizeExistingData();
                 }
             } catch (e) {
                 console.error('Erro ao carregar localStorage:', e);
@@ -1355,6 +1407,7 @@
 
         function saveState(allowEmptyPush = false) {
             try {
+                normalizeExistingData();
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
                 if (typeof window.saveCloudState === 'function') {
                     window.saveCloudState(state);
@@ -1365,7 +1418,6 @@
             }
         }
 
-        // --- GitHub Gist Sync ---
         const GITHUB_TOKEN_KEY = 'faturaflow_github_token';
         const GITHUB_GIST_KEY = 'faturaflow_github_gist_id';
         const GITHUB_GIST_FILENAME = 'faturaflow_db.json';
@@ -1490,7 +1542,6 @@
                 return;
             }
 
-            // Gist está vazio (0 faturas)
             const localCount = countInvoices(state);
             if (localCount > 0) {
                 const pushed = await pushToGithubGist(true, false, true);
@@ -1531,9 +1582,7 @@
             }
 
             const localCount = countInvoices(state);
-            if (localCount === 0 && !allowEmptyPush) {
-                return false;
-            }
+            if (localCount === 0 && !allowEmptyPush) return false;
             if (localCount === 0 && notify && !window.confirm('Este dispositivo não tem nenhuma fatura salva. Deseja mesmo enviar um banco vazio para o Gist? Isso pode substituir seus dados da nuvem.')) {
                 return false;
             }
@@ -1606,9 +1655,7 @@
                 if (!res.ok) throw new Error(formatGithubHttpError(res.status));
                 const data = await res.json();
                 const file = data.files?.[GITHUB_GIST_FILENAME] || Object.values(data.files || {})[0];
-                if (!file) {
-                    throw new Error('O Gist não possui nenhum arquivo JSON.');
-                }
+                if (!file) throw new Error('O Gist não possui nenhum arquivo JSON.');
 
                 let rawContent = file.content || '';
                 if (file.truncated && file.raw_url) {
@@ -1617,9 +1664,7 @@
                     rawContent = await rawRes.text();
                 }
 
-                if (!rawContent.trim()) {
-                    throw new Error('O arquivo dentro do Gist está em branco.');
-                }
+                if (!rawContent.trim()) throw new Error('O arquivo dentro do Gist está em branco.');
 
                 let parsed;
                 try {
@@ -1660,6 +1705,7 @@
                     subcategories: hasSubcategories ? parsed.subcategories : {}
                 };
                 if (!hasSubcategories) migrateSubcategoriesFromExistingData();
+                normalizeExistingData();
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
                 syncFuturePreviews();
                 applyTheme();
@@ -1720,7 +1766,6 @@
             backdrop.classList.toggle('hidden');
         }
 
-        // --- Modal Helpers ---
         function openModal(id) {
             const el = document.getElementById(id);
             if (!el) return;
@@ -1769,11 +1814,11 @@
                         <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${cat.color}"></span>
                         <span class="text-sm font-medium">${escapeHtml(cat.name)}</span>
                     </div>
-                        <div class="flex items-center gap-1">
-                            ${cat.name === state.defaultCategory ? '<span class="text-[11px] text-slate-400 mr-1">Padrão</span>' : ''}
-                            <button type="button" onclick="renameCategory(${idx})" class="text-indigo-500 hover:bg-indigo-500/10 p-1 rounded-lg text-xs" title="Renomear">✎</button>
-                            ${cat.name === state.defaultCategory ? '' : `<button type="button" onclick="deleteCategory(${idx})" class="text-rose-500 hover:bg-rose-500/10 p-1 rounded-lg text-xs" title="Excluir">✕</button>`}
-                        </div>
+                    <div class="flex items-center gap-1">
+                        ${cat.name === state.defaultCategory ? '<span class="text-[11px] text-slate-400 mr-1">Padrão</span>' : ''}
+                        <button type="button" onclick="renameCategory(${idx})" class="text-indigo-500 hover:bg-indigo-500/10 p-1 rounded-lg text-xs" title="Renomear">✎</button>
+                        ${cat.name === state.defaultCategory ? '' : `<button type="button" onclick="deleteCategory(${idx})" class="text-rose-500 hover:bg-rose-500/10 p-1 rounded-lg text-xs" title="Excluir">✕</button>`}
+                    </div>
                 </div>
             `).join('');
         }
@@ -1842,7 +1887,6 @@
             const cat = state.categories[idx];
             if (!cat || cat.name === state.defaultCategory) return;
 
-            // Reassign transactions using this category to the default category.
             Object.values(state.invoices).forEach(inv => {
                 inv.transactions.forEach(t => {
                     if (t.category === cat.name) t.category = state.defaultCategory;
@@ -2060,7 +2104,6 @@
             if (file) processPDFFile(file);
         }
 
-        // --- Formatters & Utilities ---
         function formatBRL(value) {
             return (Number(value) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
@@ -2163,16 +2206,6 @@
             return Math.ceil(maxTextWidth + 26);
         }
 
-        function normalizeMerchantKey(desc) {
-            return (desc || '')
-                .toLowerCase()
-                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                .replace(/\b\d{1,2}\/\d{1,2}\b/g, '') // remove parcelamento 01/10
-                .replace(/[^a-z0-9\s]/g, ' ')
-                .replace(/\s+/g, ' ')
-                .trim();
-        }
-
         function learnMerchantRule(desc, category, subcategory = '') {
             const key = normalizeMerchantKey(desc);
             if (!key || key.length < 3 || !category) return;
@@ -2188,7 +2221,6 @@
             const key = normalizeMerchantKey(desc);
             if (!key) return null;
             if (state.merchantRules[key]) return state.merchantRules[key];
-            // Match parcial caso o banco mude algum sufixo (ex: "mercadolivre 123")
             const matchKey = Object.keys(state.merchantRules).find(
                 k => k.length >= 4 && (key.includes(k) || k.includes(key))
             );
@@ -2230,7 +2262,6 @@
             }, 3500);
         }
 
-        // --- Navigation & Sidebar ---
         function navigateTo(view, monthKey = null) {
             currentView = view;
             const dash = document.getElementById('view-dashboard');
@@ -2256,7 +2287,6 @@
                 renderAllTransactionsView();
             }
             renderSidebar();
-            // Close mobile sidebar if open
             const sidebar = document.getElementById('sidebar');
             const backdrop = document.getElementById('sidebar-backdrop');
             if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
@@ -2284,7 +2314,6 @@
                     : 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors';
             }
 
-            // Atualiza destaque da barra de navegação inferior no celular
             const mobileDashBtn = document.getElementById('mobile-nav-dashboard');
             const mobileTxBtn = document.getElementById('mobile-nav-transactions');
             const mobileMonthsBtn = document.getElementById('mobile-nav-months');
@@ -2354,14 +2383,13 @@
                 let declaredTotal = null;
                 let debugSummary = [];
 
-                const apiKey = localStorage.getItem('faturaflow_gemini_key') || ""; // Canvas provides the key automatically at runtime if empty
+                const apiKey = localStorage.getItem('faturaflow_gemini_key') || "";
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
                 for (let i = 1; i <= pdf.numPages; i++) {
                     if (loaderText) loaderText.textContent = `Analisando visualmente página ${i} de ${pdf.numPages}...`;
                     if (progressBar) progressBar.style.width = `${Math.round(((i - 1) / pdf.numPages) * 100)}%`;
 
-                    // 1. Render PDF page to Canvas (Visual reading)
                     const page = await pdf.getPage(i);
                     const textContent = await page.getTextContent();
                     const pageText = textContent.items
@@ -2377,11 +2405,9 @@
                     canvas.height = viewport.height;
                     await page.render({ canvasContext: ctx, viewport }).promise;
 
-                    // Convert canvas to base64 JPEG
                     const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
                     const base64ImageData = dataUrl.split(',')[1];
 
-                    // 2. Ask Gemini Vision to read the page visually (respecting 2-column layout)
                     const prompt = `Você está lendo a página ${i} de uma fatura de cartão de crédito brasileira.
 ATENÇÃO: A fatura está em formato de 2 colunas por página. Leia VISUALMENTE cada coluna separadamente (primeiro toda a coluna esquerda de cima para baixo, depois toda a coluna direita de cima para baixo).
 Use o texto extraído do PDF abaixo como apoio para conferir datas e valores; associe cada valor à linha correta usando a imagem. Extraia todas as transações visíveis, sem omitir linhas. Se houver divergência, priorize a imagem.
@@ -2389,29 +2415,19 @@ Use o texto extraído do PDF abaixo como apoio para conferir datas e valores; as
 TEXTO EXTRAÍDO DO PDF:
 ${pageText || '[Sem texto selecionável nesta página.]'}
 
-PADRÃO EXATO DE CADA GASTO NESTA FATURA:
-- Linha 1: Data no formato dd/mm, seguida pelo nome do estabelecimento, seguida pelo valor (termina com 2 casas após a vírgula, ex: 123,45 ou 1.234,56).
-- Linha 2 (logo abaixo): Informação de categoria e local do estabelecimento (ex: "RESTAURANTE • SAO PAULO" ou "SUPERMERCADO - CAMPINAS").
-
 Regras obrigatórias:
-1. Extraia APENAS os lançamentos/compras que serão pagos nesta fatura do mês vigente (incluindo compras à vista, parceladas com parcela atual/total, tarifas e estornos/créditos com valor negativo).
-2. Para cada gasto, capture também a categoria informada na linha 2 (em bankCategory) e o local informado na linha 2 (em location).
-3. IGNORE seções de "Próxima fatura", "Faturas futuras", "Parcelamentos futuros", "Limite disponível" ou "Pagamento recebido".
-4. Se houver a data de vencimento ou mês de referência da fatura nesta página, retorne em referenceMonth (MM) e referenceYear (YYYY).
-5. Se houver o "Total da fatura" ou "Total a pagar" nesta página, retorne o número em declaredTotal.
-6. ATENÇÃO À DATA (FORMATO BRASILEIRO): A data está SEMPRE no formato DD/MM (DIA primeiro, MÊS depois). Nunca inverta dia e mês! Retorne day (2 dígitos, 01-31) e month (2 dígitos, 01-12) separadamente.`;
+1. Extraia APENAS os lançamentos/compras que serão pagos nesta fatura do mês vigente.
+2. Capture bankCategory e location quando disponíveis.
+3. IGNORE seções de "Próxima fatura", "Faturas futuras", "Limite disponível" ou "Pagamento recebido".
+4. Retorne referenceMonth (MM), referenceYear (YYYY) e declaredTotal se visíveis.
+5. Data no formato brasileiro DD/MM.`;
 
                     const payload = {
                         contents: [{
                             role: 'user',
                             parts: [
                                 { text: prompt },
-                                {
-                                    inlineData: {
-                                        mimeType: 'image/jpeg',
-                                        data: base64ImageData
-                                    }
-                                }
+                                { inlineData: { mimeType: 'image/jpeg', data: base64ImageData } }
                             ]
                         }],
                         generationConfig: {
@@ -2445,7 +2461,6 @@ Regras obrigatórias:
                         }
                     };
 
-                    // Retry with exponential backoff
                     let responseData = null;
                     for (let attempt = 0; attempt < 3; attempt++) {
                         try {
@@ -2458,11 +2473,8 @@ Regras obrigatórias:
                             responseData = await res.json();
                             break;
                         } catch (e) {
-                            if (attempt < 2) {
-                                await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
-                            } else {
-                                throw e;
-                            }
+                            if (attempt < 2) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+                            else throw e;
                         }
                     }
 
@@ -2494,20 +2506,22 @@ Regras obrigatórias:
                         const refYearNum = detectedRef && detectedRef.year ? parseInt(detectedRef.year, 10) : 2026;
                         const refMonthNum = detectedRef && detectedRef.month ? parseInt(detectedRef.month, 10) : (new Date().getMonth() + 1);
                         const txMonthNum = parseInt(txMonth, 10);
-                        // Se a compra foi feita em um mês maior que o da fatura (ex: dez na fatura de nov), pertence ao ano anterior
                         const txYear = (txMonthNum > refMonthNum) ? String(refYearNum - 1) : String(refYearNum);
                         const normalizedDate = `${txYear}-${txMonth}-${txDay}`;
 
                         const instCur = t.installmentCurrent ? parseInt(t.installmentCurrent, 10) : null;
                         const instTot = t.installmentTotal ? parseInt(t.installmentTotal, 10) : null;
                         const isParcelado = instCur && instTot && instTot >= 2;
-                        const type = amount < 0 ? 'Crédito' : (isParcelado ? 'Parcelado' : 'À vista');
 
                         const bankCat = (t.bankCategory || '').trim();
                         const location = (t.location || '').trim();
                         const learned = getLearnedRule(desc);
                         const autoCat = learned ? learned.category : autoCategorize(`${desc} ${bankCat}`);
                         const autoSubcat = (learned && learned.subcategory) ? learned.subcategory : (bankCat || '');
+                        const type = isSubscriptionCategoryName(autoCat)
+                            ? 'Recorrente'
+                            : (amount < 0 ? 'Crédito' : (isParcelado ? 'Parcelado' : 'À vista'));
+
                         const notesParts = [];
                         if (bankCat) notesParts.push(bankCat);
                         if (location) notesParts.push(location);
@@ -2520,11 +2534,11 @@ Regras obrigatórias:
                             category: autoCat,
                             subcategory: autoSubcat,
                             type,
-                            installmentCurrent: isParcelado ? instCur : null,
-                            installmentTotal: isParcelado ? instTot : null,
+                            installmentCurrent: type === 'Parcelado' ? instCur : null,
+                            installmentTotal: type === 'Parcelado' ? instTot : null,
                             notes: notesParts.join(' • ')
                         });
-                        debugSummary.push(`${normalizedDate} | ${desc} | ${formatBRL(amount)}${notesParts.length ? ' [' + notesParts.join(' • ') + ']' : ''}`);
+                        debugSummary.push(`${normalizedDate} | ${desc} | ${formatBRL(amount)}`);
                     });
                 }
 
@@ -2566,26 +2580,16 @@ Regras obrigatórias:
 
         function detectStatementMonthYear(text) {
             const fullMonthMap = {
-                'janeiro': '01', 'jan': '01',
-                'fevereiro': '02', 'fev': '02', 'feb': '02',
-                'março': '03', 'marco': '03', 'mar': '03',
-                'abril': '04', 'abr': '04', 'apr': '04',
-                'maio': '05', 'mai': '05', 'may': '05',
-                'junho': '06', 'jun': '06',
-                'julho': '07', 'jul': '07',
-                'agosto': '08', 'ago': '08', 'aug': '08',
-                'setembro': '09', 'set': '09', 'sep': '09',
-                'outubro': '10', 'out': '10', 'oct': '10',
-                'novembro': '11', 'nov': '11',
-                'dezembro': '12', 'dez': '12', 'dec': '12'
+                'janeiro': '01', 'jan': '01', 'fevereiro': '02', 'fev': '02', 'feb': '02',
+                'março': '03', 'marco': '03', 'mar': '03', 'abril': '04', 'abr': '04', 'apr': '04',
+                'maio': '05', 'mai': '05', 'may': '05', 'junho': '06', 'jun': '06',
+                'julho': '07', 'jul': '07', 'agosto': '08', 'ago': '08', 'aug': '08',
+                'setembro': '09', 'set': '09', 'sep': '09', 'outubro': '10', 'out': '10', 'oct': '10',
+                'novembro': '11', 'nov': '11', 'dezembro': '12', 'dez': '12', 'dec': '12'
             };
             const nowYear = String(new Date().getFullYear());
-
-            // 1. vencimento: 15/12/2026 or 15-12-2026
             let m = text.match(/vencimento[:\s]+(\d{2})[/\-.](\d{2})[/\-.](\d{4})/i);
             if (m) return { month: m[2], year: m[3] };
-
-            // 2. vence em 15 de dez 2026 / vence em 10/11
             m = text.match(/vence\s+em[:\s]+\d{1,2}\s*(?:de)?\s*(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\s*(?:de|\/)?\s*(\d{2,4})?/i);
             if (m) {
                 const mo = fullMonthMap[m[1].toLowerCase().slice(0, 3)];
@@ -2593,18 +2597,13 @@ Regras obrigatórias:
                 if (yr.length === 2) yr = '20' + yr;
                 if (mo) return { month: mo, year: yr };
             }
-
-            // 3. fatura de dezembro/2026 or fatura dezembro 2026
             m = text.match(/fatura\s+(?:de)?\s*(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)[/\s]+(\d{4})/i);
             if (m) {
                 const mo = fullMonthMap[m[1].toLowerCase()];
                 if (mo) return { month: mo, year: m[2] };
             }
-
-            // 4. referência: 12/2026
             m = text.match(/refer[eê]ncia[:\s]+(\d{2})[/\-](\d{4})/i);
             if (m) return { month: m[1], year: m[2] };
-
             return null;
         }
 
@@ -2638,53 +2637,30 @@ Regras obrigatórias:
             const lines = text.split('\n').map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean);
             const results = [];
             const defaultYear = detectedRef ? detectedRef.year : String(new Date().getFullYear());
-
             const monthMap = {
                 'jan': '01', 'fev': '02', 'feb': '02', 'mar': '03', 'abr': '04', 'apr': '04',
                 'mai': '05', 'may': '05', 'jun': '06', 'jul': '07', 'ago': '08', 'aug': '08',
                 'set': '09', 'sep': '09', 'out': '10', 'oct': '10', 'nov': '11', 'dez': '12', 'dec': '12'
             };
-
-            // More permissive date regex: allows DD/MM, DD/MM/YY, DD/MM/YYYY, DD.MM, DD MMM
             const dateRegex = /(?:^|\s)(\d{2})[\/\.\s]((?:0[1-9]|1[0-2])|jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)(?:[\/\.\s](\d{2,4}))?(?=\s)/i;
-            // Permissive amount regex: allows trailing short tokens (CR, C, D, BRL, *)
             const amountEndRegex = /(-?\s*(?:R\$\s*)?(?:\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})\s*(?:CR|C|D|-)?)(?:\s+(?:BRL|USD|\*|\+))?\s*$/i;
             const amountOnlyLineRegex = /^(-?\s*(?:R\$\s*)?(?:\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})\s*(?:CR|C|D|-)?)$/i;
             const instRegex = /(?:PARC(?:ELA)?\s*)?\b(\d{1,2})\/(\d{1,2})\b/i;
-
-            // Only skip clearly standalone future-invoice section headers
             const futureSectionStartRegex = /^(?:pr[oó]xima\s+fatura|faturas?\s+futuras?|parcelamentos?\s+futuros?|compras?\s+parceladas?\s+futuras?|lan[cç]amentos?\s+futuros?|valor\s+para\s+pr[oó]ximas?|saldo\s+devedor\s+futuro|total\s+para\s+os\s+pr[oó]ximos?\s+meses)/i;
             const currentSectionResumeRegex = /(?:lan[cç]amentos?\s+nesta\s+fatura|detalhamento\s+da\s+fatura|compras?\s+nacionais|compras?\s+internacionais|despesas?\s+do\s+cart[aã]o|cart[aã]o\s+(?:final\s+)?\d{4})/i;
-            // Only skip exact summary/payment lines so real merchants containing "total" are kept
             const skipLineRegex = /^(?:total\s+da\s+fatura|total\s+a\s+pagar|valor\s+total|pagamento\s+recebido|pagamento\s+efetuado|pagamento\s+em|saldo\s+anterior|limite\s+dispon|limite\s+total|resumo\s+da\s+fatura|vencimento\b|emiss[aã]o\b)/i;
             let inFutureSection = false;
 
             for (let i = 0; i < lines.length; i++) {
                 let line = lines[i];
                 if (line.length < 4) continue;
-
-                // Reset future-section skip on every new page so no subsequent page is skipped
-                if (/^---\s*PAGINA\s+\d+\s*---$/i.test(line)) {
-                    inFutureSection = false;
-                    continue;
-                }
-
-                // Toggle future section skip only when it's a standalone header line
-                if (futureSectionStartRegex.test(line) && !dateRegex.test(line)) {
-                    inFutureSection = true;
-                    continue;
-                }
-                if (inFutureSection && currentSectionResumeRegex.test(line)) {
-                    inFutureSection = false;
-                    continue;
-                }
-                if (inFutureSection) continue;
-
-                if (skipLineRegex.test(line)) continue;
+                if (/^---\s*PAGINA\s+\d+\s*---$/i.test(line)) { inFutureSection = false; continue; }
+                if (futureSectionStartRegex.test(line) && !dateRegex.test(line)) { inFutureSection = true; continue; }
+                if (inFutureSection && currentSectionResumeRegex.test(line)) { inFutureSection = false; continue; }
+                if (inFutureSection || skipLineRegex.test(line)) continue;
 
                 const dMatch = line.match(dateRegex);
                 if (!dMatch) continue;
-
                 const dateStartIdx = dMatch.index;
                 const dateEndIdx = dMatch.index + dMatch[0].length;
                 let aMatch = line.match(amountEndRegex);
@@ -2693,9 +2669,7 @@ Regras obrigatórias:
 
                 if (aMatch && aMatch.index >= dateEndIdx) {
                     rawAmountStr = aMatch[1];
-                    const prefix = line.slice(0, dateStartIdx).trim();
-                    const middle = line.slice(dateEndIdx, aMatch.index).trim();
-                    restOfLine = [prefix, middle].filter(Boolean).join(' ');
+                    restOfLine = [line.slice(0, dateStartIdx).trim(), line.slice(dateEndIdx, aMatch.index).trim()].filter(Boolean).join(' ');
                 } else if (i + 1 < lines.length && amountOnlyLineRegex.test(lines[i + 1])) {
                     rawAmountStr = lines[i + 1];
                     restOfLine = line.slice(dateEndIdx).trim();
@@ -2704,9 +2678,7 @@ Regras obrigatórias:
                     rawAmountStr = lines[i + 2];
                     restOfLine = (line.slice(dateEndIdx) + ' ' + lines[i + 1]).trim();
                     i += 2;
-                } else {
-                    continue;
-                }
+                } else continue;
 
                 const day = dMatch[1];
                 const rawM = dMatch[2].toLowerCase();
@@ -2719,8 +2691,6 @@ Regras obrigatórias:
 
                 let desc = restOfLine.replace(/[-–—]+$/, '').trim();
                 if (!desc || desc.length < 2) continue;
-
-                // Ignore payment-received lines even when they start with a date
                 if (/pagamento\s+(?:recebido|efetuado|fatura|via\s+pix|em\s+debito)/i.test(desc)) continue;
 
                 let instCur = null, instTot = null, type = amount < 0 ? 'Crédito' : 'À vista';
@@ -2734,7 +2704,6 @@ Regras obrigatórias:
                     }
                 }
 
-                // Captura a linha seguinte se ela for a informação de categoria e local (sem data e sem valor monetário)
                 let bankMeta = '';
                 if (
                     i + 1 < lines.length &&
@@ -2748,12 +2717,19 @@ Regras obrigatórias:
                     i++;
                 }
 
+                const autoCat = autoCategorize(`${desc} ${bankMeta}`);
+                if (isSubscriptionCategoryName(autoCat)) {
+                    type = 'Recorrente';
+                    instCur = null;
+                    instTot = null;
+                }
+
                 results.push({
                     id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
                     date: `${year}-${month}-${day}`,
                     description: desc,
                     amount,
-                    category: autoCategorize(`${desc} ${bankMeta}`),
+                    category: autoCat,
                     subcategory: (getLearnedRule(desc)?.subcategory) || bankMeta || '',
                     type,
                     installmentCurrent: instCur,
@@ -2761,7 +2737,6 @@ Regras obrigatórias:
                     notes: bankMeta
                 });
             }
-
             return results;
         }
 
@@ -2830,7 +2805,6 @@ Regras obrigatórias:
             }
             document.getElementById('review-total').textContent = formatBRL(total);
 
-            // Update Reconciliation Card
             const recCard = document.getElementById('reconciliation-card');
             const recText = document.getElementById('reconciliation-text');
             const recDiff = document.getElementById('reconciliation-diff');
@@ -2866,7 +2840,7 @@ Regras obrigatórias:
                     <td class="py-1 px-2.5 whitespace-nowrap">${formatDateBR(t.date)}</td>
                     <td class="py-1 px-2.5 truncate max-w-[180px]" title="${t.description}">${t.description}</td>
                     <td class="py-1 px-2.5">
-                        <select onchange="pendingImportTransactions[${idx}].category = this.value; learnMerchantRule(pendingImportTransactions[${idx}].description, this.value, pendingImportTransactions[${idx}].subcategory);" class="px-1.5 py-0.5 rounded-md bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 text-[11px]">
+                        <select onchange="pendingImportTransactions[${idx}].category = this.value; if (isSubscriptionCategoryName(this.value)) { pendingImportTransactions[${idx}].type = 'Recorrente'; pendingImportTransactions[${idx}].installmentCurrent = null; pendingImportTransactions[${idx}].installmentTotal = null; } learnMerchantRule(pendingImportTransactions[${idx}].description, this.value, pendingImportTransactions[${idx}].subcategory);" class="px-1.5 py-0.5 rounded-md bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 text-[11px]">
                             ${getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                         </select>
                     </td>
@@ -2890,6 +2864,11 @@ Regras obrigatórias:
 
             pendingImportTransactions.forEach(transaction => {
                 registerSubcategory(transaction.category, transaction.subcategory);
+                if (isSubscriptionCategoryName(transaction.category)) {
+                    transaction.type = 'Recorrente';
+                    transaction.installmentCurrent = null;
+                    transaction.installmentTotal = null;
+                }
             });
             state.invoices[key] = {
                 key,
@@ -2911,6 +2890,8 @@ Regras obrigatórias:
         }
 
         function syncFuturePreviews() {
+            normalizeExistingData();
+
             const allKeys = Object.keys(state.invoices).sort();
             const closedKeys = allKeys.filter(k => !state.invoices[k].isPreview);
             if (closedKeys.length === 0) return 0;
@@ -2920,7 +2901,6 @@ Regras obrigatórias:
             const baseYear = parseInt(baseInv.year, 10);
             const baseMonth = parseInt(baseInv.month, 10);
 
-            // Descobre o maior número de parcelas restantes entre os parcelamentos vigentes
             let maxRemaining = 0;
             (baseInv.transactions || []).forEach(t => {
                 if (t.type === 'Parcelado' && t.installmentCurrent && t.installmentTotal) {
@@ -2929,7 +2909,6 @@ Regras obrigatórias:
                 }
             });
 
-            // Remove prévias antigas posteriores à última fatura fechada para reconstruir sem duplicatas
             allKeys.forEach(k => {
                 if (state.invoices[k].isPreview && k > baseKey) {
                     delete state.invoices[k];
@@ -2938,7 +2917,6 @@ Regras obrigatórias:
 
             if (maxRemaining <= 0) return 0;
 
-            const subscriptionCategory = state.categories.find(c => /assinatur/i.test(c.name))?.name || 'Assinaturas';
             let year = baseYear;
             let month = baseMonth;
             let createdCount = 0;
@@ -2953,29 +2931,33 @@ Regras obrigatórias:
                 const yearStr = String(year);
                 const nextKey = `${yearStr}-${monthStr}`;
 
-                // Nunca sobrescreve uma fatura fechada
                 if (state.invoices[nextKey] && !state.invoices[nextKey].isPreview) continue;
 
                 const previewTransactions = [];
                 (baseInv.transactions || []).forEach(t => {
+                    if (isAdjustmentTransaction(t)) return;
+
+                    const safeDate = safePreviewDate(t.date, yearStr, monthStr);
                     const isActiveInstallment = t.type === 'Parcelado' && t.installmentCurrent && t.installmentTotal;
+
                     if (isActiveInstallment) {
                         const rem = Number(t.installmentTotal) - Number(t.installmentCurrent);
                         if (offset <= rem) {
                             previewTransactions.push({
                                 ...t,
                                 id: 'tx_prev_' + offset + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                                date: `${yearStr}-${monthStr}-${(t.date || '01').slice(-2)}`,
+                                date: safeDate,
                                 installmentCurrent: Number(t.installmentCurrent) + offset,
                                 notes: t.notes ? `${t.notes} • Prévia` : 'Prévia (parcela projetada)'
                             });
                         }
-                    } else if (t.amount > 0 && (t.type === 'Fixo' || t.category === subscriptionCategory)) {
+                    } else if (t.amount > 0 && (t.type === 'Recorrente' || t.type === 'Fixo' || isSubscriptionCategoryName(t.category))) {
                         previewTransactions.push({
                             ...t,
+                            type: isSubscriptionCategoryName(t.category) ? 'Recorrente' : t.type,
                             id: 'tx_prev_' + offset + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                            date: `${yearStr}-${monthStr}-${(t.date || '01').slice(-2)}`,
-                            notes: t.notes ? `${t.notes} • Prévia` : 'Prévia (assinatura/fixo)'
+                            date: safeDate,
+                            notes: t.notes ? `${t.notes} • Prévia` : 'Prévia (recorrente/fixo)'
                         });
                     }
                 });
@@ -3015,27 +2997,13 @@ Regras obrigatórias:
                     transactions: [
                         { id: 's1', date: '2026-10-02', description: 'IFOOD *RESTAURANTE', amount: 89.90, category: 'Alimentação', type: 'À vista', installmentCurrent: null, installmentTotal: null, notes: 'São Paulo' },
                         { id: 's2', date: '2026-10-05', description: 'UBER *TRIP', amount: 42.50, category: 'Transporte', type: 'À vista', installmentCurrent: null, installmentTotal: null, notes: 'Centro' },
-                        { id: 's3', date: '2026-10-08', description: 'NETFLIX.COM', amount: 55.90, category: 'Assinaturas', type: 'Fixo', installmentCurrent: null, installmentTotal: null, notes: '' },
+                        { id: 's3', date: '2026-10-08', description: 'NETFLIX.COM', amount: 55.90, category: 'Assinaturas', type: 'Recorrente', installmentCurrent: null, installmentTotal: null, notes: '' },
                         { id: 's4', date: '2026-10-12', description: 'MERCADO LIVRE', amount: 189.90, category: 'Compras', type: 'Parcelado', installmentCurrent: 2, installmentTotal: 6, notes: '' },
                         { id: 's5', date: '2026-10-15', description: 'DROGASIL FARMACIA', amount: 112.40, category: 'Saúde', type: 'À vista', installmentCurrent: null, installmentTotal: null, notes: '' },
                         { id: 's6', date: '2026-10-20', description: 'SUPERMERCADO PAO ACUCAR', amount: 645.20, category: 'Alimentação', type: 'Variável', installmentCurrent: null, installmentTotal: null, notes: '' }
                     ]
-                },
-                {
-                    key: '2026-11',
-                    month: '11',
-                    year: '2026',
-                    transactions: [
-                        { id: 's7', date: '2026-11-03', description: 'SPOTIFY BRASIL', amount: 21.90, category: 'Assinaturas', type: 'Fixo', installmentCurrent: null, installmentTotal: null, notes: '' },
-                        { id: 's8', date: '2026-11-06', description: 'AMAZON PRIME', amount: 19.90, category: 'Assinaturas', type: 'Fixo', installmentCurrent: null, installmentTotal: null, notes: '' },
-                        { id: 's9', date: '2026-11-10', description: 'MERCADO LIVRE', amount: 189.90, category: 'Compras', type: 'Parcelado', installmentCurrent: 3, installmentTotal: 6, notes: '' },
-                        { id: 's10', date: '2026-11-14', description: 'POSTO SHELL', amount: 240.00, category: 'Transporte', type: 'Variável', installmentCurrent: null, installmentTotal: null, notes: '' },
-                        { id: 's11', date: '2026-11-18', description: 'RESTAURANTE OUTBACK', amount: 278.50, category: 'Lazer', type: 'À vista', installmentCurrent: null, installmentTotal: null, notes: '' },
-                        { id: 's12', date: '2026-11-22', description: 'ASSAI ATACADISTA', amount: 720.80, category: 'Alimentação', type: 'Variável', installmentCurrent: null, installmentTotal: null, notes: '' }
-                    ]
                 }
             ];
-
             sampleMonths.forEach(m => { state.invoices[m.key] = m; });
             syncFuturePreviews();
             saveState();
@@ -3044,18 +3012,12 @@ Regras obrigatórias:
             showToast('Faturas de exemplo carregadas!', 'success');
         }
 
-        // --- Dashboard Rendering ---
         function buildFutureProjection(lastInvoice, avgWithoutSubscriptions, subscriptionCategory) {
             let year = parseInt(lastInvoice.year, 10);
             let month = parseInt(lastInvoice.month, 10);
-            const projection = {
-                labels: [],
-                installments: [],
-                subscriptions: [],
-                otherSpending: []
-            };
+            const projection = { labels: [], installments: [], subscriptions: [], otherSpending: [] };
             const monthlySubscriptions = lastInvoice.transactions
-                .filter(transaction => transaction.category === subscriptionCategory && transaction.amount > 0)
+                .filter(transaction => (transaction.type === 'Recorrente' || transaction.category === subscriptionCategory) && transaction.amount > 0)
                 .reduce((sum, transaction) => sum + transaction.amount, 0);
 
             for (let monthOffset = 1; monthOffset <= 6; monthOffset++) {
@@ -3095,9 +3057,7 @@ Regras obrigatórias:
             let grandTotal = 0;
             let nonSubscriptionTotal = 0;
             let futureInstallmentsTotal = 0;
-            const subscriptionCategory = state.categories.find(category => /assinatur/i.test(category.name))?.name || 'Assinaturas';
-
-            // Usa apenas as faturas fechadas para calcular o histórico (total e médias)
+            const subscriptionCategory = state.categories.find(category => isSubscriptionCategoryName(category.name))?.name || 'Assinaturas';
             const historyKeys = closedKeys.length > 0 ? closedKeys : keys;
 
             historyKeys.forEach(k => {
@@ -3109,13 +3069,10 @@ Regras obrigatórias:
                     .filter(transaction => transaction.category !== subscriptionCategory)
                     .reduce((sum, transaction) => sum + transaction.amount, 0);
                 inv.transactions.forEach(t => {
-                    if (t.amount > 0) {
-                        catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
-                    }
+                    if (t.amount > 0) catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
                 });
             });
 
-            // Calcula o Comprometido Futuro olhando APENAS para a última fatura fechada
             const latestClosedKey = historyKeys[historyKeys.length - 1];
             const latestClosedInv = state.invoices[latestClosedKey];
             if (latestClosedInv && Array.isArray(latestClosedInv.transactions)) {
@@ -3144,7 +3101,6 @@ Regras obrigatórias:
             const textColor = isDark ? '#cbd5e1' : '#475569';
             const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
 
-            // Monthly Evolution Chart
             if (chartInstances.evolution) chartInstances.evolution.destroy();
             const evCtx = document.getElementById('chart-monthly-evolution');
             if (evCtx) {
@@ -3152,12 +3108,7 @@ Regras obrigatórias:
                     type: 'bar',
                     data: {
                         labels: monthlyTotals.map(m => m.label),
-                        datasets: [{
-                            label: 'Total da Fatura',
-                            data: monthlyTotals.map(m => m.total),
-                            backgroundColor: '#6366f1',
-                            borderRadius: isMobile ? 6 : 8
-                        }]
+                        datasets: [{ label: 'Total da Fatura', data: monthlyTotals.map(m => m.total), backgroundColor: '#6366f1', borderRadius: isMobile ? 6 : 8 }]
                     },
                     options: {
                         responsive: true,
@@ -3171,7 +3122,6 @@ Regras obrigatórias:
                 });
             }
 
-            // Overall Categories Chart
             if (chartInstances.overallCategories) chartInstances.overallCategories.destroy();
             const catCtx = document.getElementById('chart-overall-categories');
             if (catCtx) {
@@ -3180,21 +3130,12 @@ Regras obrigatórias:
                     type: 'doughnut',
                     data: {
                         labels: sortedCats.map(c => c[0]),
-                        datasets: [{
-                            data: sortedCats.map(c => c[1]),
-                            backgroundColor: sortedCats.map(c => getCategoryColor(c[0])),
-                            borderWidth: 0
-                        }]
+                        datasets: [{ data: sortedCats.map(c => c[1]), backgroundColor: sortedCats.map(c => getCategoryColor(c[0])), borderWidth: 0 }]
                     },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { display: false } }
-                    }
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
                 });
             }
 
-            // Projection Chart (next 6 months)
             if (chartInstances.projection) chartInstances.projection.destroy();
             const projCtx = document.getElementById('chart-projection');
             if (projCtx) {
@@ -3223,7 +3164,6 @@ Regras obrigatórias:
                 });
             }
 
-            // Recent Invoices Grid
             const grid = document.getElementById('dashboard-months-grid');
             if (grid) {
                 grid.innerHTML = keys.map(k => {
@@ -3252,7 +3192,6 @@ Regras obrigatórias:
             if (window.lucide) lucide.createIcons();
         }
 
-        // --- Month View Rendering ---
         function renderMonthView(monthKey) {
             const inv = state.invoices[monthKey];
             if (!inv) return;
@@ -3281,7 +3220,6 @@ Regras obrigatórias:
             document.getElementById('month-kpi-count').textContent = inv.transactions.length;
             document.getElementById('month-kpi-installments').textContent = formatBRL(instTotal);
 
-            // Populate Category Filter
             const catFilter = document.getElementById('filter-category');
             const prevVal = catFilter.value;
             catFilter.innerHTML = `<option value="all">Todas as categorias</option>` + getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
@@ -3311,7 +3249,6 @@ Regras obrigatórias:
                 ? previousSubcategory
                 : 'all';
 
-            // Month Category Chart
             const catTotals = {};
             getMonthSpendingTransactions(inv).forEach(t => {
                 catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
@@ -3324,17 +3261,9 @@ Regras obrigatórias:
                     type: 'doughnut',
                     data: {
                         labels: sorted.map(c => c[0]),
-                        datasets: [{
-                            data: sorted.map(c => c[1]),
-                            backgroundColor: sorted.map(c => getCategoryColor(c[0])),
-                            borderWidth: 0
-                        }]
+                        datasets: [{ data: sorted.map(c => c[1]), backgroundColor: sorted.map(c => getCategoryColor(c[0])), borderWidth: 0 }]
                     },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { display: false } }
-                    }
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
                 });
             }
 
@@ -3355,8 +3284,7 @@ Regras obrigatórias:
 
         function getMonthSpendingTransactions(invoice) {
             return (invoice.transactions || []).filter(transaction =>
-                Number(transaction.amount) > 0 &&
-                !/^ajuste(?:\s|\/)/i.test(String(transaction.description || '').trim())
+                Number(transaction.amount) > 0 && !isAdjustmentTransaction(transaction)
             );
         }
 
@@ -3378,11 +3306,7 @@ Regras obrigatórias:
                 if (selectedCategory !== 'all' && transaction.category !== selectedCategory) return;
                 const subcategory = String(transaction.subcategory || '').trim() || 'Sem subcategoria';
                 const key = `${transaction.category}\u0000${subcategory}`;
-                const entry = totals.get(key) || {
-                    category: transaction.category || 'Sem categoria',
-                    subcategory,
-                    amount: 0
-                };
+                const entry = totals.get(key) || { category: transaction.category || 'Sem categoria', subcategory, amount: 0 };
                 entry.amount += Number(transaction.amount) || 0;
                 totals.set(key, entry);
             });
@@ -3403,18 +3327,12 @@ Regras obrigatórias:
             const isMobile = window.innerWidth < 640;
             const textColor = isDark ? '#cbd5e1' : '#475569';
             const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
-            const rawLabels = topSubcategories.map(entry => selectedCategory === 'all'
-                ? `${entry.category} · ${entry.subcategory}`
-                : entry.subcategory);
+            const rawLabels = topSubcategories.map(entry => selectedCategory === 'all' ? `${entry.category} · ${entry.subcategory}` : entry.subcategory);
             chartInstances.monthSubcategories = new Chart(canvas, {
                 type: 'bar',
                 data: {
                     labels: rawLabels,
-                    datasets: [{
-                        data: topSubcategories.map(entry => entry.amount),
-                        backgroundColor: topSubcategories.map(entry => getCategoryColor(entry.category)),
-                        borderRadius: 5
-                    }]
+                    datasets: [{ data: topSubcategories.map(entry => entry.amount), backgroundColor: topSubcategories.map(entry => getCategoryColor(entry.category)), borderRadius: 5 }]
                 },
                 options: {
                     indexAxis: 'y',
@@ -3422,19 +3340,10 @@ Regras obrigatórias:
                     maintainAspectRatio: false,
                     plugins: {
                         legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                title: contexts => rawLabels[contexts[0]?.dataIndex] || '',
-                                label: context => formatBRL(context.raw)
-                            }
-                        }
+                        tooltip: { callbacks: { title: contexts => rawLabels[contexts[0]?.dataIndex] || '', label: context => formatBRL(context.raw) } }
                     },
                     scales: {
-                        x: {
-                            beginAtZero: true,
-                            ticks: { color: textColor, font: { size: isMobile ? 10 : 12 }, callback: value => formatCompactAxisBRL(value) },
-                            grid: { color: gridColor }
-                        },
+                        x: { beginAtZero: true, ticks: { color: textColor, font: { size: isMobile ? 10 : 12 }, callback: value => formatCompactAxisBRL(value) }, grid: { color: gridColor } },
                         y: {
                             ticks: {
                                 color: textColor,
@@ -3486,15 +3395,15 @@ Regras obrigatórias:
                 finalInstallments.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0)
             );
             const renderInstallmentRows = transactions => transactions.map(transaction => `
-                    <div class="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 dark:border-amber-900/50 dark:bg-amber-950/20">
-                        <i data-lucide="party-popper" class="h-4 w-4 shrink-0 text-amber-500"></i>
-                        <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-medium" title="${escapeHtml(transaction.description || '')}">${escapeHtml(transaction.description || 'Compra parcelada')}</p>
-                            <p class="text-xs font-medium text-amber-700 dark:text-amber-400">Última parcela · ${Number(transaction.installmentCurrent)}/${Number(transaction.installmentTotal)}</p>
-                        </div>
-                        <strong class="shrink-0 text-sm">${formatBRL(transaction.amount)}</strong>
+                <div class="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 dark:border-amber-900/50 dark:bg-amber-950/20">
+                    <i data-lucide="party-popper" class="h-4 w-4 shrink-0 text-amber-500"></i>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium" title="${escapeHtml(transaction.description || '')}">${escapeHtml(transaction.description || 'Compra parcelada')}</p>
+                        <p class="text-xs font-medium text-amber-700 dark:text-amber-400">Última parcela · ${Number(transaction.installmentCurrent)}/${Number(transaction.installmentTotal)}</p>
                     </div>
-                `).join('');
+                    <strong class="shrink-0 text-sm">${formatBRL(transaction.amount)}</strong>
+                </div>
+            `).join('');
             const visibleInstallments = finalInstallments.slice(0, 3);
             const remainingInstallments = finalInstallments.slice(3);
             finalInstallmentsElement.innerHTML = finalInstallments.length
@@ -3521,43 +3430,21 @@ Regras obrigatórias:
         }
 
         function sortTransactions(key) {
-            if (sortConfig.key === key) {
-                sortConfig.dir = sortConfig.dir === 'asc' ? 'desc' : 'asc';
-            } else {
-                sortConfig.key = key;
-                sortConfig.dir = key === 'amount' ? 'desc' : 'asc';
-            }
+            if (sortConfig.key === key) sortConfig.dir = sortConfig.dir === 'asc' ? 'desc' : 'asc';
+            else { sortConfig.key = key; sortConfig.dir = key === 'amount' ? 'desc' : 'asc'; }
             renderMonthTable();
         }
 
         function compareMonthTransactions(a, b) {
             let comparison = 0;
             switch (sortConfig.key) {
-                case 'date':
-                    comparison = String(a.date).localeCompare(String(b.date));
-                    break;
-                case 'weekday':
-                    comparison = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(a.date))
-- ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(b.date));
-                    break;
-                case 'description':
-                    comparison = String(a.description || '').localeCompare(String(b.description || ''), 'pt-BR', { sensitivity: 'base' });
-                    break;
-                case 'category':
-                    comparison = String(a.category || '').localeCompare(String(b.category || ''), 'pt-BR', { sensitivity: 'base' })
-                        || String(a.subcategory || '').localeCompare(String(b.subcategory || ''), 'pt-BR', { sensitivity: 'base' });
-                    break;
-                case 'type': {
-                    const typeA = `${a.type || ''}${a.installmentTotal ? ` (${a.installmentCurrent}/${a.installmentTotal})` : ''}`;
-                    const typeB = `${b.type || ''}${b.installmentTotal ? ` (${b.installmentCurrent}/${b.installmentTotal})` : ''}`;
-                    comparison = typeA.localeCompare(typeB, 'pt-BR', { sensitivity: 'base' });
-                    break;
-                }
-                case 'amount':
-                    comparison = (Number(a.amount) || 0) - (Number(b.amount) || 0);
-                    break;
+                case 'date': comparison = String(a.date).localeCompare(String(b.date)); break;
+                case 'weekday': comparison = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(a.date)) - ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(b.date)); break;
+                case 'description': comparison = String(a.description || '').localeCompare(String(b.description || ''), 'pt-BR', { sensitivity: 'base' }); break;
+                case 'category': comparison = String(a.category || '').localeCompare(String(b.category || ''), 'pt-BR', { sensitivity: 'base' }) || String(a.subcategory || '').localeCompare(String(b.subcategory || ''), 'pt-BR', { sensitivity: 'base' }); break;
+                case 'type': comparison = `${a.type || ''}${a.installmentTotal ? ` (${a.installmentCurrent}/${a.installmentTotal})` : ''}`.localeCompare(`${b.type || ''}${b.installmentTotal ? ` (${b.installmentCurrent}/${b.installmentTotal})` : ''}`, 'pt-BR', { sensitivity: 'base' }); break;
+                case 'amount': comparison = (Number(a.amount) || 0) - (Number(b.amount) || 0); break;
             }
-
             if (comparison) return sortConfig.dir === 'asc' ? comparison : -comparison;
             return String(a.date).localeCompare(String(b.date));
         }
@@ -3631,21 +3518,10 @@ Regras obrigatórias:
                                 <strong class="text-sm font-bold whitespace-nowrap shrink-0 ${t.amount < 0 ? 'text-emerald-500' : ''}">${formatBRL(t.amount)}</strong>
                             </div>
                             <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-                                <select
-                                    aria-label="Alterar categoria de ${escapeHtml(t.description)}"
-                                    data-transaction-id="${escapeHtml(t.id)}"
-                                    onchange="changeTransactionCategory(this.dataset.transactionId, this.value)"
-                                    class="flex-1 min-w-0 cursor-pointer rounded-full border-0 px-2.5 py-1.5 text-[11px] font-semibold truncate focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                    style="background:${catColor}22;color:${catColor}"
-                                >
+                                <select aria-label="Alterar categoria de ${escapeHtml(t.description)}" data-transaction-id="${escapeHtml(t.id)}" onchange="changeTransactionCategory(this.dataset.transactionId, this.value)" class="flex-1 min-w-0 cursor-pointer rounded-full border-0 px-2.5 py-1.5 text-[11px] font-semibold truncate focus:outline-none focus:ring-2 focus:ring-indigo-500" style="background:${catColor}22;color:${catColor}">
                                     ${getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                                 </select>
-                                <select
-                                    aria-label="Alterar subcategoria de ${escapeHtml(t.description)}"
-                                    data-transaction-id="${escapeHtml(t.id)}"
-                                    onchange="changeTransactionSubcategory(this.dataset.transactionId, this.value)"
-                                    class="flex-1 min-w-0 cursor-pointer rounded-full border-0 bg-slate-100 dark:bg-surface-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                >
+                                <select aria-label="Alterar subcategoria de ${escapeHtml(t.description)}" data-transaction-id="${escapeHtml(t.id)}" onchange="changeTransactionSubcategory(this.dataset.transactionId, this.value)" class="flex-1 min-w-0 cursor-pointer rounded-full border-0 bg-slate-100 dark:bg-surface-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                     <option value="">Sem subcat.</option>
                                     ${subList.map(name => `<option value="${escapeHtml(name)}" ${name === t.subcategory ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
                                 </select>
@@ -3664,25 +3540,13 @@ Regras obrigatórias:
                     <td class="py-1.5 px-3 font-medium truncate max-w-[320px]" title="${t.description}${t.notes ? ' — ' + t.notes : ''}">${t.description}${t.notes ? ` <span class="text-[11px] text-slate-400 font-normal">• ${t.notes}</span>` : ''}</td>
                     <td class="py-1.5 px-3 whitespace-nowrap text-center">
                         <div class="flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap">
-                        <select
-                            aria-label="Alterar categoria de ${escapeHtml(t.description)}"
-                            data-transaction-id="${escapeHtml(t.id)}"
-                            onchange="changeTransactionCategory(this.dataset.transactionId, this.value)"
-                            class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-center text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                            style="width:${classificationFieldWidth}px;background:${getCategoryColor(t.category)}22;color:${getCategoryColor(t.category)}"
-                        >
-                            ${getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
-                        </select>
-                        <select
-                            aria-label="Alterar subcategoria de ${escapeHtml(t.description)}"
-                            data-transaction-id="${escapeHtml(t.id)}"
-                            onchange="changeTransactionSubcategory(this.dataset.transactionId, this.value)"
-                            class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-slate-100 px-2 py-0.5 text-center text-[11px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-surface-800 dark:text-slate-300"
-                            style="width:${classificationFieldWidth}px"
-                        >
-                            <option value="">Sem subcategoria</option>
-                            ${getSubcategoryList(t.category).map(name => `<option value="${escapeHtml(name)}" ${name === t.subcategory ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
-                        </select>
+                            <select aria-label="Alterar categoria de ${escapeHtml(t.description)}" data-transaction-id="${escapeHtml(t.id)}" onchange="changeTransactionCategory(this.dataset.transactionId, this.value)" class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-center text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" style="width:${classificationFieldWidth}px;background:${getCategoryColor(t.category)}22;color:${getCategoryColor(t.category)}">
+                                ${getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                            </select>
+                            <select aria-label="Alterar subcategoria de ${escapeHtml(t.description)}" data-transaction-id="${escapeHtml(t.id)}" onchange="changeTransactionSubcategory(this.dataset.transactionId, this.value)" class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-slate-100 px-2 py-0.5 text-center text-[11px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-surface-800 dark:text-slate-300" style="width:${classificationFieldWidth}px">
+                                <option value="">Sem subcategoria</option>
+                                ${getSubcategoryList(t.category).map(name => `<option value="${escapeHtml(name)}" ${name === t.subcategory ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
+                            </select>
                         </div>
                     </td>
                     <td class="py-1.5 px-3 text-[11px] whitespace-nowrap">${t.type}${t.installmentTotal ? ` (${t.installmentCurrent}/${t.installmentTotal})` : ''}</td>
@@ -3740,9 +3604,7 @@ Regras obrigatórias:
 
             ['month', 'date', 'weekday', 'description', 'category', 'type', 'amount'].forEach(key => {
                 const icon = document.getElementById(`all-sort-icon-${key}`);
-                if (icon) icon.textContent = allTransactionsSortConfig.key === key
-                    ? (allTransactionsSortConfig.dir === 'asc' ? '↑' : '↓')
-                    : '↕';
+                if (icon) icon.textContent = allTransactionsSortConfig.key === key ? (allTransactionsSortConfig.dir === 'asc' ? '↑' : '↓') : '↕';
             });
 
             document.getElementById('all-transactions-count').textContent = transactions.length;
@@ -3788,23 +3650,10 @@ Regras obrigatórias:
                                 </div>
                             </div>
                             <div class="flex items-center gap-1.5 pl-6 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-                                <select
-                                    aria-label="Alterar categoria de ${escapeHtml(transaction.description)}"
-                                    data-invoice-key="${escapeHtml(transaction.invoiceKey)}"
-                                    data-transaction-id="${escapeHtml(transaction.id)}"
-                                    onchange="changeAllTransactionCategory(this, this.value)"
-                                    class="flex-1 min-w-0 cursor-pointer rounded-full border-0 px-2.5 py-1.5 text-[11px] font-semibold truncate focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                    style="background:${catColor}22;color:${catColor}"
-                                >
+                                <select aria-label="Alterar categoria de ${escapeHtml(transaction.description)}" data-invoice-key="${escapeHtml(transaction.invoiceKey)}" data-transaction-id="${escapeHtml(transaction.id)}" onchange="changeAllTransactionCategory(this, this.value)" class="flex-1 min-w-0 cursor-pointer rounded-full border-0 px-2.5 py-1.5 text-[11px] font-semibold truncate focus:outline-none focus:ring-2 focus:ring-indigo-500" style="background:${catColor}22;color:${catColor}">
                                     ${getSortedCategories().map(category => `<option value="${escapeHtml(category.name)}" ${category.name === transaction.category ? 'selected' : ''}>${escapeHtml(category.name)}</option>`).join('')}
                                 </select>
-                                <select
-                                    aria-label="Alterar subcategoria de ${escapeHtml(transaction.description)}"
-                                    data-invoice-key="${escapeHtml(transaction.invoiceKey)}"
-                                    data-transaction-id="${escapeHtml(transaction.id)}"
-                                    onchange="changeAllTransactionSubcategory(this, this.value)"
-                                    class="flex-1 min-w-0 cursor-pointer rounded-full border-0 bg-slate-100 dark:bg-surface-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                >
+                                <select aria-label="Alterar subcategoria de ${escapeHtml(transaction.description)}" data-invoice-key="${escapeHtml(transaction.invoiceKey)}" data-transaction-id="${escapeHtml(transaction.id)}" onchange="changeAllTransactionSubcategory(this, this.value)" class="flex-1 min-w-0 cursor-pointer rounded-full border-0 bg-slate-100 dark:bg-surface-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                     <option value="">Sem subcat.</option>
                                     ${subcategories.map(name => `<option value="${escapeHtml(name)}" ${name === transaction.subcategory ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
                                 </select>
@@ -3828,24 +3677,10 @@ Regras obrigatórias:
                         <td class="py-1.5 px-3 font-medium truncate max-w-[320px]" title="${escapeHtml(`${transaction.description}${transaction.notes ? ` — ${transaction.notes}` : ''}`)}">${escapeHtml(transaction.description)}${transaction.notes ? ` <span class="text-[11px] text-slate-400 font-normal">• ${escapeHtml(transaction.notes)}</span>` : ''}</td>
                         <td class="py-1.5 px-3 whitespace-nowrap text-center">
                             <div class="flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap">
-                                <select
-                                    aria-label="Alterar categoria de ${escapeHtml(transaction.description)}"
-                                    data-invoice-key="${escapeHtml(transaction.invoiceKey)}"
-                                    data-transaction-id="${escapeHtml(transaction.id)}"
-                                    onchange="changeAllTransactionCategory(this, this.value)"
-                                    class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-center text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                    style="width:${classificationFieldWidth}px;background:${getCategoryColor(transaction.category)}22;color:${getCategoryColor(transaction.category)}"
-                                >
+                                <select aria-label="Alterar categoria de ${escapeHtml(transaction.description)}" data-invoice-key="${escapeHtml(transaction.invoiceKey)}" data-transaction-id="${escapeHtml(transaction.id)}" onchange="changeAllTransactionCategory(this, this.value)" class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-center text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" style="width:${classificationFieldWidth}px;background:${getCategoryColor(transaction.category)}22;color:${getCategoryColor(transaction.category)}">
                                     ${getSortedCategories().map(category => `<option value="${escapeHtml(category.name)}" ${category.name === transaction.category ? 'selected' : ''}>${escapeHtml(category.name)}</option>`).join('')}
                                 </select>
-                                <select
-                                    aria-label="Alterar subcategoria de ${escapeHtml(transaction.description)}"
-                                    data-invoice-key="${escapeHtml(transaction.invoiceKey)}"
-                                    data-transaction-id="${escapeHtml(transaction.id)}"
-                                    onchange="changeAllTransactionSubcategory(this, this.value)"
-                                    class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-slate-100 px-2 py-0.5 text-center text-[11px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-surface-800 dark:text-slate-300"
-                                    style="width:${classificationFieldWidth}px"
-                                >
+                                <select aria-label="Alterar subcategoria de ${escapeHtml(transaction.description)}" data-invoice-key="${escapeHtml(transaction.invoiceKey)}" data-transaction-id="${escapeHtml(transaction.id)}" onchange="changeAllTransactionSubcategory(this, this.value)" class="inline-flex shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-slate-100 px-2 py-0.5 text-center text-[11px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-surface-800 dark:text-slate-300" style="width:${classificationFieldWidth}px">
                                     <option value="">Sem subcategoria</option>
                                     ${subcategories.map(name => `<option value="${escapeHtml(name)}" ${name === transaction.subcategory ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
                                 </select>
@@ -3888,15 +3723,11 @@ Regras obrigatórias:
                     if (name) subcategoryNames.add(name);
                 });
             });
-            const sortedSubcategories = [...subcategoryNames].sort((a, b) =>
-                a.localeCompare(b, 'pt-BR', { sensitivity: 'base' })
-            );
+            const sortedSubcategories = [...subcategoryNames].sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
             subcategorySelect.innerHTML = '<option value="__bulk_keep__">Não alterar</option><option value="__bulk_clear__">Sem subcategoria</option>' + sortedSubcategories.map(name =>
                 `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
             ).join('');
-            subcategorySelect.value = ['__bulk_keep__', '__bulk_clear__', ...sortedSubcategories].includes(selectedSubcategory)
-                ? selectedSubcategory
-                : '__bulk_keep__';
+            subcategorySelect.value = ['__bulk_keep__', '__bulk_clear__', ...sortedSubcategories].includes(selectedSubcategory) ? selectedSubcategory : '__bulk_keep__';
         }
 
         function updateAllTransactionSelectionUi() {
@@ -3911,9 +3742,7 @@ Regras obrigatórias:
             for (const key of selectedAllTransactionKeys) {
                 const [invoiceKey, transactionId] = JSON.parse(key);
                 const invoice = state.invoices[invoiceKey];
-                if (!invoice?.transactions?.some(transaction => transaction.id === transactionId)) {
-                    selectedAllTransactionKeys.delete(key);
-                }
+                if (!invoice?.transactions?.some(transaction => transaction.id === transactionId)) selectedAllTransactionKeys.delete(key);
             }
 
             count.textContent = selectedAllTransactionKeys.size;
@@ -3964,21 +3793,11 @@ Regras obrigatórias:
         }
 
         function applyBulkTransactionClassification() {
-            if (!selectedAllTransactionKeys.size) {
-                showToast('Selecione ao menos um lançamento.', 'info');
-                return;
-            }
-
+            if (!selectedAllTransactionKeys.size) { showToast('Selecione ao menos um lançamento.', 'info'); return; }
             const category = document.getElementById('bulk-category').value;
             const subcategory = document.getElementById('bulk-subcategory').value;
-            if (category && !state.categories.some(item => item.name === category)) {
-                showToast('A categoria selecionada não existe mais.', 'error');
-                return;
-            }
-            if (!category && subcategory === '__bulk_keep__') {
-                showToast('Escolha uma categoria ou subcategoria para aplicar.', 'info');
-                return;
-            }
+            if (category && !state.categories.some(item => item.name === category)) { showToast('A categoria selecionada não existe mais.', 'error'); return; }
+            if (!category && subcategory === '__bulk_keep__') { showToast('Escolha uma categoria ou subcategoria para aplicar.', 'info'); return; }
 
             let updatedCount = 0;
             selectedAllTransactionKeys.forEach(key => {
@@ -3987,23 +3806,22 @@ Regras obrigatórias:
                 if (!transaction) return;
 
                 const nextCategory = category || transaction.category;
-                const nextSubcategory = subcategory === '__bulk_keep__'
-                    ? (transaction.subcategory || '')
-                    : (subcategory === '__bulk_clear__' ? '' : subcategory);
+                const nextSubcategory = subcategory === '__bulk_keep__' ? (transaction.subcategory || '') : (subcategory === '__bulk_clear__' ? '' : subcategory);
                 if (transaction.category === nextCategory && (transaction.subcategory || '') === nextSubcategory) return;
 
                 transaction.category = nextCategory;
                 transaction.subcategory = nextSubcategory;
+                if (isSubscriptionCategoryName(nextCategory)) {
+                    transaction.type = 'Recorrente';
+                    transaction.installmentCurrent = null;
+                    transaction.installmentTotal = null;
+                }
                 registerSubcategory(nextCategory, nextSubcategory);
                 learnMerchantRule(transaction.description, nextCategory, nextSubcategory);
                 updatedCount++;
             });
 
-            if (!updatedCount) {
-                showToast('Os lançamentos selecionados já têm essa classificação.', 'info');
-                return;
-            }
-
+            if (!updatedCount) { showToast('Os lançamentos selecionados já têm essa classificação.', 'info'); return; }
             saveState();
             selectedAllTransactionKeys.clear();
             renderAllTransactionsView();
@@ -4012,66 +3830,32 @@ Regras obrigatórias:
         }
 
         function sortAllTransactions(key) {
-            if (allTransactionsSortConfig.key === key) {
-                allTransactionsSortConfig.dir = allTransactionsSortConfig.dir === 'asc' ? 'desc' : 'asc';
-            } else {
-                allTransactionsSortConfig.key = key;
-                allTransactionsSortConfig.dir = key === 'month' ? 'desc' : 'asc';
-            }
+            if (allTransactionsSortConfig.key === key) allTransactionsSortConfig.dir = allTransactionsSortConfig.dir === 'asc' ? 'desc' : 'asc';
+            else { allTransactionsSortConfig.key = key; allTransactionsSortConfig.dir = key === 'month' ? 'desc' : 'asc'; }
             renderAllTransactionsView();
         }
 
         function compareAllTransactions(a, b) {
             let comparison = 0;
             switch (allTransactionsSortConfig.key) {
-                case 'month':
-                    comparison = a.invoiceKey.localeCompare(b.invoiceKey);
-                    break;
-                case 'date':
-                    comparison = String(a.date).localeCompare(String(b.date));
-                    break;
-                case 'weekday':
-                    comparison = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(a.date))
-- ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(b.date));
-                    break;
-                case 'description':
-                    comparison = String(a.description || '').localeCompare(String(b.description || ''), 'pt-BR', { sensitivity: 'base' });
-                    break;
-                case 'category':
-                    comparison = String(a.category || '').localeCompare(String(b.category || ''), 'pt-BR', { sensitivity: 'base' })
-                        || String(a.subcategory || '').localeCompare(String(b.subcategory || ''), 'pt-BR', { sensitivity: 'base' });
-                    break;
-                case 'type': {
-                    const typeA = `${a.type || ''}${a.installmentTotal ? ` (${a.installmentCurrent}/${a.installmentTotal})` : ''}`;
-                    const typeB = `${b.type || ''}${b.installmentTotal ? ` (${b.installmentCurrent}/${b.installmentTotal})` : ''}`;
-                    comparison = typeA.localeCompare(typeB, 'pt-BR', { sensitivity: 'base' });
-                    break;
-                }
-                case 'amount':
-                    comparison = (Number(a.amount) || 0) - (Number(b.amount) || 0);
-                    break;
-                default:
-                    comparison = a.invoiceKey.localeCompare(b.invoiceKey);
+                case 'month': comparison = a.invoiceKey.localeCompare(b.invoiceKey); break;
+                case 'date': comparison = String(a.date).localeCompare(String(b.date)); break;
+                case 'weekday': comparison = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(a.date)) - ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].indexOf(getWeekdayAbbreviation(b.date)); break;
+                case 'description': comparison = String(a.description || '').localeCompare(String(b.description || ''), 'pt-BR', { sensitivity: 'base' }); break;
+                case 'category': comparison = String(a.category || '').localeCompare(String(b.category || ''), 'pt-BR', { sensitivity: 'base' }) || String(a.subcategory || '').localeCompare(String(b.subcategory || ''), 'pt-BR', { sensitivity: 'base' }); break;
+                case 'type': comparison = `${a.type || ''}${a.installmentTotal ? ` (${a.installmentCurrent}/${a.installmentTotal})` : ''}`.localeCompare(`${b.type || ''}${b.installmentTotal ? ` (${b.installmentCurrent}/${b.installmentTotal})` : ''}`, 'pt-BR', { sensitivity: 'base' }); break;
+                case 'amount': comparison = (Number(a.amount) || 0) - (Number(b.amount) || 0); break;
+                default: comparison = a.invoiceKey.localeCompare(b.invoiceKey);
             }
-
             if (comparison) return allTransactionsSortConfig.dir === 'asc' ? comparison : -comparison;
             return a.invoiceKey.localeCompare(b.invoiceKey) || String(a.date).localeCompare(String(b.date));
         }
 
-        function changeTransactionCategory(txId, category) {
-            updateTransactionCategory(currentMonthKey, txId, category);
-        }
-
-        function changeAllTransactionCategory(select, category) {
-            updateTransactionCategory(select.dataset.invoiceKey, select.dataset.transactionId, category);
-        }
+        function changeTransactionCategory(txId, category) { updateTransactionCategory(currentMonthKey, txId, category); }
+        function changeAllTransactionCategory(select, category) { updateTransactionCategory(select.dataset.invoiceKey, select.dataset.transactionId, category); }
 
         function updateTransactionCategory(invoiceKey, txId, category) {
-            if (!invoiceKey || !state.invoices[invoiceKey]) {
-                showToast('Não foi possível atualizar a categoria.', 'error');
-                return;
-            }
-
+            if (!invoiceKey || !state.invoices[invoiceKey]) { showToast('Não foi possível atualizar a categoria.', 'error'); return; }
             const transaction = state.invoices[invoiceKey].transactions.find(t => t.id === txId);
             if (!transaction || !state.categories.some(c => c.name === category)) {
                 showToast('Lançamento ou categoria não encontrado.', 'error');
@@ -4081,6 +3865,11 @@ Regras obrigatórias:
             }
 
             transaction.category = category;
+            if (isSubscriptionCategoryName(category)) {
+                transaction.type = 'Recorrente';
+                transaction.installmentCurrent = null;
+                transaction.installmentTotal = null;
+            }
             registerSubcategory(category, transaction.subcategory);
             learnMerchantRule(transaction.description, category, transaction.subcategory || '');
             const updatedFutureTransactions = updateFutureMerchantCategories(transaction, category, invoiceKey);
@@ -4105,143 +3894,135 @@ Regras obrigatórias:
                 if (invoiceKey <= sourceInvoiceKey) return;
                 (invoice.transactions || []).forEach(transaction => {
                     if (normalizeMerchantKey(transaction.description) !== merchantKey) return;
-                    const categoryChanged = transaction.category !== category;
-                    const subcategoryChanged = subcategory !== undefined && (transaction.subcategory || '') !== subcategory;
-                    if (!categoryChanged && !subcategoryChanged) return;
+                    const nextSubcategory = subcategory === undefined ? transaction.subcategory : subcategory;
+                    if (transaction.category === category && transaction.subcategory === nextSubcategory) return;
                     transaction.category = category;
-                    if (subcategory !== undefined) transaction.subcategory = subcategory;
-                    registerSubcategory(category, transaction.subcategory);
+                    transaction.subcategory = nextSubcategory;
+                    if (isSubscriptionCategoryName(category)) {
+                        transaction.type = 'Recorrente';
+                        transaction.installmentCurrent = null;
+                        transaction.installmentTotal = null;
+                    }
                     updatedCount++;
                 });
             });
             return updatedCount;
         }
 
-        function changeTransactionSubcategory(txId, subcategory) {
-            updateTransactionSubcategory(currentMonthKey, txId, subcategory);
-        }
-
-        function changeAllTransactionSubcategory(select, subcategory) {
-            updateTransactionSubcategory(select.dataset.invoiceKey, select.dataset.transactionId, subcategory);
-        }
-
-        function applyPreviousInvoiceCategories() {
-            if (!currentMonthKey || !state.invoices[currentMonthKey]) {
-                showToast('Abra uma fatura antes de comparar.', 'error');
-                return;
-            }
-
-            const previousInvoiceKey = Object.keys(state.invoices)
-                .filter(key => key < currentMonthKey && state.invoices[key]?.transactions?.length)
-                .sort()
-                .pop();
-            if (!previousInvoiceKey) {
-                showToast('Não há uma fatura anterior salva para comparar.', 'info');
-                return;
-            }
-
-            const previousTransactions = [...(state.invoices[previousInvoiceKey].transactions || [])]
-                .sort((a, b) => String(b.date).localeCompare(String(a.date)));
-            const previousClassifications = new Map();
-            previousTransactions.forEach(transaction => {
-                const merchantKey = normalizeMerchantKey(transaction.description);
-                const subcategory = String(transaction.subcategory || '').trim();
-                if (
-                    merchantKey &&
-                    !previousClassifications.has(merchantKey) &&
-                    state.categories.some(category => category.name === transaction.category)
-                ) previousClassifications.set(merchantKey, {
-                    category: transaction.category,
-                    subcategory
-                });
-            });
-
-            let updatedCount = 0;
-            const currentTransactions = state.invoices[currentMonthKey].transactions || [];
-            currentTransactions.forEach(transaction => {
-                const classification = previousClassifications.get(normalizeMerchantKey(transaction.description));
-                if (!classification) return;
-                const { category, subcategory } = classification;
-                if (transaction.category === category && (transaction.subcategory || '') === subcategory) return;
-
-                transaction.category = category;
-                transaction.subcategory = subcategory;
-                registerSubcategory(category, subcategory);
-                learnMerchantRule(transaction.description, category, subcategory);
-                updateFutureMerchantCategories(transaction, category, currentMonthKey, subcategory);
-                updatedCount++;
-            });
-
-            if (updatedCount) {
-                saveState();
-                renderMonthView(currentMonthKey);
-                renderSidebar();
-            }
-            showToast(
-                updatedCount
-                    ? `${updatedCount} lançamento(s) atualizado(s) usando a fatura ${MONTH_NAMES[state.invoices[previousInvoiceKey].month] || state.invoices[previousInvoiceKey].month} ${state.invoices[previousInvoiceKey].year}.`
-                    : 'Não foram encontradas compras correspondentes com categorias diferentes.',
-                updatedCount ? 'success' : 'info'
-            );
-        }
+        function changeTransactionSubcategory(txId, subcategory) { updateTransactionSubcategory(currentMonthKey, txId, subcategory); }
+        function changeAllTransactionSubcategory(select, subcategory) { updateTransactionSubcategory(select.dataset.invoiceKey, select.dataset.transactionId, subcategory); }
 
         function updateTransactionSubcategory(invoiceKey, txId, subcategory) {
-            if (!invoiceKey || !state.invoices[invoiceKey]) {
-                showToast('Não foi possível atualizar a subcategoria.', 'error');
-                return;
-            }
-
+            if (!invoiceKey || !state.invoices[invoiceKey]) { showToast('Não foi possível atualizar a subcategoria.', 'error'); return; }
             const transaction = state.invoices[invoiceKey].transactions.find(t => t.id === txId);
-            const normalizedSubcategory = (subcategory || '').trim();
-            if (
-                !transaction ||
-                (normalizedSubcategory && !getSubcategoryList(transaction.category).includes(normalizedSubcategory))
-            ) {
-                showToast('Lançamento ou subcategoria não encontrado.', 'error');
+            if (!transaction) {
+                showToast('Lançamento não encontrado.', 'error');
                 if (currentView === 'transactions') renderAllTransactionsView();
                 else renderMonthView(currentMonthKey);
                 return;
             }
 
+            const normalizedSubcategory = String(subcategory || '').trim();
             transaction.subcategory = normalizedSubcategory;
+            registerSubcategory(transaction.category, normalizedSubcategory);
             learnMerchantRule(transaction.description, transaction.category, normalizedSubcategory);
+            const updatedFutureTransactions = updateFutureMerchantCategories(transaction, transaction.category, invoiceKey, normalizedSubcategory);
             saveState();
             if (currentView === 'transactions') renderAllTransactionsView();
             else renderMonthView(currentMonthKey);
             renderSidebar();
-            showToast('Subcategoria atualizada!', 'success');
+            showToast(
+                updatedFutureTransactions
+                    ? `Subcategoria atualizada nesta compra e em ${updatedFutureTransactions} lançamento(ões) futuro(s).`
+                    : 'Subcategoria atualizada! Ela será aplicada a compras futuras deste estabelecimento.',
+                'success'
+            );
         }
 
-        // --- Transaction CRUD ---
-        function populateTxCategorySelect() {
+        function applyPreviousInvoiceCategories() {
+            if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
+            const keys = Object.keys(state.invoices).sort();
+            const currentIndex = keys.indexOf(currentMonthKey);
+            if (currentIndex <= 0) { showToast('Não há fatura anterior para comparar.', 'info'); return; }
+
+            const previousKey = keys[currentIndex - 1];
+            const previousTransactions = state.invoices[previousKey].transactions || [];
+            const previousByMerchant = new Map();
+            const previousByDescription = new Map();
+            previousTransactions.forEach(transaction => {
+                const key = normalizeMerchantKey(transaction.description);
+                if (key && !previousByMerchant.has(key)) previousByMerchant.set(key, transaction);
+                const desc = (transaction.description || '').trim().toLowerCase();
+                if (desc && !previousByDescription.has(desc)) previousByDescription.set(desc, transaction);
+            });
+
+            let updatedCount = 0;
+            state.invoices[currentMonthKey].transactions.forEach(transaction => {
+                const key = normalizeMerchantKey(transaction.description);
+                const desc = (transaction.description || '').trim().toLowerCase();
+                const match = (key && previousByMerchant.get(key)) || (desc && previousByDescription.get(desc));
+                if (!match) return;
+                const nextSubcategory = match.subcategory || transaction.subcategory || '';
+                if (transaction.category !== match.category || transaction.subcategory !== nextSubcategory) {
+                    transaction.category = match.category;
+                    transaction.subcategory = nextSubcategory;
+                    if (isSubscriptionCategoryName(match.category)) {
+                        transaction.type = 'Recorrente';
+                        transaction.installmentCurrent = null;
+                        transaction.installmentTotal = null;
+                    }
+                    registerSubcategory(match.category, nextSubcategory);
+                    learnMerchantRule(transaction.description, match.category, nextSubcategory);
+                    updatedCount++;
+                }
+            });
+
+            if (updatedCount > 0) {
+                saveState();
+                renderMonthView(currentMonthKey);
+                renderSidebar();
+                showToast(`${updatedCount} lançamento(ões) atualizado(s) com base na fatura anterior.`, 'success');
+            } else {
+                showToast('Nenhuma categoria diferente encontrada na fatura anterior.', 'info');
+            }
+        }
+
+        function populateTxCategorySelect(selected) {
             const sel = document.getElementById('tx-category');
-            if (!sel) return;
-            sel.innerHTML = getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+            sel.innerHTML = getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}" ${c.name === selected ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
         }
 
         function populateTxSubcategorySelect(selected = '') {
-            const sel = document.getElementById('tx-subcategory');
-            const category = document.getElementById('tx-category')?.value;
-            if (!sel) return;
+            const category = document.getElementById('tx-category').value;
+            const select = document.getElementById('tx-subcategory');
+            const options = [...getSubcategoryList(category)];
+            const normalizedSelected = String(selected || '').trim();
+            if (normalizedSelected && !options.some(item => item.toLowerCase() === normalizedSelected.toLowerCase())) options.push(normalizedSelected);
+            select.innerHTML = '<option value="">Sem subcategoria</option>' + options.map(name => `<option value="${escapeHtml(name)}" ${name === normalizedSelected ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
+            select.value = normalizedSelected;
+        }
 
-            const subcategories = [...getSubcategoryList(category)];
-            if (selected && !subcategories.includes(selected)) subcategories.unshift(selected);
-            sel.innerHTML = '<option value="">Sem subcategoria</option>' + subcategories
-                .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
-                .join('');
-            sel.value = selected;
+        function handleTxCategoryChange() {
+            const category = document.getElementById('tx-category')?.value || '';
+            const typeSelect = document.getElementById('tx-type');
+            populateTxSubcategorySelect();
+            if (isSubscriptionCategoryName(category) && typeSelect) {
+                typeSelect.value = 'Recorrente';
+                document.getElementById('tx-inst-cur').value = '';
+                document.getElementById('tx-inst-tot').value = '';
+            }
         }
 
         function openAddTransactionModal() {
-            if (!currentMonthKey) return;
-            populateTxCategorySelect();
+            if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
+            const inv = state.invoices[currentMonthKey];
             document.getElementById('tx-modal-title').textContent = 'Adicionar Lançamento';
             document.getElementById('tx-id').value = '';
-            document.getElementById('tx-date').value = `${currentMonthKey}-01`;
+            document.getElementById('tx-date').value = `${inv.year}-${inv.month}-01`;
             document.getElementById('tx-amount').value = '';
             document.getElementById('tx-desc').value = '';
-            document.getElementById('tx-category').value = state.defaultCategory || 'Outros';
-            populateTxSubcategorySelect();
+            populateTxCategorySelect(state.defaultCategory || 'Outros');
+            populateTxSubcategorySelect('');
             document.getElementById('tx-type').value = 'À vista';
             document.getElementById('tx-inst-cur').value = '';
             document.getElementById('tx-inst-tot').value = '';
@@ -4253,15 +4034,14 @@ Regras obrigatórias:
             if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
             const tx = state.invoices[currentMonthKey].transactions.find(t => t.id === txId);
             if (!tx) return;
-            populateTxCategorySelect();
             document.getElementById('tx-modal-title').textContent = 'Editar Lançamento';
             document.getElementById('tx-id').value = tx.id;
             document.getElementById('tx-date').value = tx.date;
             document.getElementById('tx-amount').value = tx.amount;
             document.getElementById('tx-desc').value = tx.description;
-            document.getElementById('tx-category').value = tx.category;
+            populateTxCategorySelect(tx.category);
             populateTxSubcategorySelect(tx.subcategory || '');
-            document.getElementById('tx-type').value = tx.type;
+            document.getElementById('tx-type').value = isSubscriptionCategoryName(tx.category) ? 'Recorrente' : (tx.type || 'À vista');
             document.getElementById('tx-inst-cur').value = tx.installmentCurrent || '';
             document.getElementById('tx-inst-tot').value = tx.installmentTotal || '';
             document.getElementById('tx-notes').value = tx.notes || '';
@@ -4272,16 +4052,27 @@ Regras obrigatórias:
             event.preventDefault();
             if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
             const id = document.getElementById('tx-id').value;
+            const category = document.getElementById('tx-category').value;
+            let type = document.getElementById('tx-type').value;
+            let instCur = parseInt(document.getElementById('tx-inst-cur').value, 10) || null;
+            let instTot = parseInt(document.getElementById('tx-inst-tot').value, 10) || null;
+
+            if (isSubscriptionCategoryName(category)) {
+                type = 'Recorrente';
+                instCur = null;
+                instTot = null;
+            }
+
             const txData = {
                 id: id || ('tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
                 date: document.getElementById('tx-date').value,
                 amount: parseFloat(document.getElementById('tx-amount').value) || 0,
                 description: document.getElementById('tx-desc').value.trim(),
-                category: document.getElementById('tx-category').value,
+                category,
                 subcategory: document.getElementById('tx-subcategory').value.trim(),
-                type: document.getElementById('tx-type').value,
-                installmentCurrent: parseInt(document.getElementById('tx-inst-cur').value, 10) || null,
-                installmentTotal: parseInt(document.getElementById('tx-inst-tot').value, 10) || null,
+                type,
+                installmentCurrent: instCur,
+                installmentTotal: instTot,
                 notes: document.getElementById('tx-notes').value.trim()
             };
 
@@ -4304,32 +4095,46 @@ Regras obrigatórias:
 
         function deleteTransaction(txId) {
             if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
-            const inv = state.invoices[currentMonthKey];
-            inv.transactions = inv.transactions.filter(t => t.id !== txId);
+            state.invoices[currentMonthKey].transactions = state.invoices[currentMonthKey].transactions.filter(t => t.id !== txId);
             saveState();
             renderMonthView(currentMonthKey);
             renderSidebar();
-            showToast('Lançamento removido.', 'info');
+            showToast('Lançamento excluído.', 'info');
         }
 
         function deleteCurrentMonth() {
             if (!currentMonthKey || !state.invoices[currentMonthKey]) return;
+            const inv = state.invoices[currentMonthKey];
+            const label = `${MONTH_NAMES[inv.month] || inv.month} ${inv.year}`;
+            if (!confirm(`Tem certeza que deseja excluir a fatura de ${label}?`)) return;
             delete state.invoices[currentMonthKey];
             saveState(true);
-            showToast('Fatura removida.', 'info');
+            showToast(`Fatura de ${label} excluída.`, 'info');
             navigateTo('dashboard');
         }
 
-        // --- Backup / Restore / Clear ---
+        function confirmClearAllData() {
+            if (!confirm('Isso apagará TODAS as faturas, categorias e regras salvas. Deseja continuar?')) return;
+            state.invoices = {};
+            state.merchantRules = {};
+            state.subcategories = {};
+            state.categories = [...DEFAULT_CATEGORIES];
+            state.defaultCategory = 'Outros';
+            saveState(true);
+            renderSidebar();
+            navigateTo('dashboard');
+            showToast('Todos os dados foram apagados.', 'info');
+        }
+
         function exportBackupJSON() {
             const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `faturaflow_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `faturaflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast('Backup exportado!', 'success');
+            showToast('Backup JSON exportado!', 'success');
         }
 
         function importBackupJSON(event) {
@@ -4339,116 +4144,116 @@ Regras obrigatórias:
             reader.onload = e => {
                 try {
                     const parsed = JSON.parse(e.target.result);
-                    if (parsed && typeof parsed === 'object' && parsed.invoices) {
-                        const hasSubcategories = parsed.subcategories && typeof parsed.subcategories === 'object' && !Array.isArray(parsed.subcategories);
-                        const categories = Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES];
-                        const defaultCategory = parsed.defaultCategory || 'Outros';
-                        state = {
-                            theme: parsed.theme || state.theme,
-                            categories,
-                            defaultCategory: categories.some(category => category.name === defaultCategory)
-                                ? defaultCategory
-                                : (categories.find(category => category.name === 'Outros')?.name || categories[0].name),
-                            invoices: parsed.invoices || {},
-                            merchantRules: parsed.merchantRules || {},
-                            subcategories: hasSubcategories ? parsed.subcategories : {}
-                        };
-                        if (!hasSubcategories) migrateSubcategoriesFromExistingData();
-                        saveState();
-                        applyTheme();
-                        navigateTo('dashboard');
-                        showToast('Backup restaurado com sucesso!', 'success');
-                    } else {
-                        showToast('Arquivo JSON inválido.', 'error');
-                    }
-                } catch (err) {
-                    showToast('Erro ao ler backup JSON.', 'error');
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        function confirmClearAllData() {
-            state.invoices = {};
-            state.categories = [...DEFAULT_CATEGORIES];
-            state.defaultCategory = 'Outros';
-            state.merchantRules = {};
-            state.subcategories = {};
-            saveState(true);
-            navigateTo('dashboard');
-            showToast('Todos os dados foram limpos.', 'info');
-        }
-
-        // --- App Bootstrap ---
-        document.addEventListener('DOMContentLoaded', () => {
-            // Atualiza automaticamente a data/hora da última modificação do arquivo index.html
-            const lastMod = new Date(document.lastModified);
-            if (!isNaN(lastMod.getTime())) {
-                const formatted = lastMod.toLocaleString('pt-BR', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                }).replace(',', ' às');
-                const text = `Último update: ${formatted}`;
-                const elSidebar = document.getElementById('last-update-sidebar');
-                const elDashboard = document.getElementById('last-update-dashboard');
-                if (elSidebar) elSidebar.textContent = text;
-                if (elDashboard) elDashboard.textContent = text;
-            }
-
-            if (window.lucide) lucide.createIcons();
-            updateGithubSyncDot();
-            const applyLoadedState = (parsed) => {
-                if (parsed && typeof parsed === 'object') {
+                    if (!parsed || typeof parsed !== 'object' || !parsed.invoices) throw new Error('Formato inválido');
                     const hasSubcategories = parsed.subcategories && typeof parsed.subcategories === 'object' && !Array.isArray(parsed.subcategories);
                     const categories = Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES];
                     const defaultCategory = parsed.defaultCategory || 'Outros';
                     state = {
-                        theme: parsed.theme || 'dark',
+                        theme: parsed.theme || state.theme,
                         categories,
                         defaultCategory: categories.some(category => category.name === defaultCategory)
                             ? defaultCategory
                             : (categories.find(category => category.name === 'Outros')?.name || categories[0].name),
-                        invoices: parsed.invoices || {},
+                        invoices: parsed.invoices,
                         merchantRules: parsed.merchantRules || {},
                         subcategories: hasSubcategories ? parsed.subcategories : {}
                     };
                     if (!hasSubcategories) migrateSubcategoriesFromExistingData();
+                    normalizeExistingData();
+                    saveState();
+                    applyTheme();
+                    renderSidebar();
+                    navigateTo('dashboard');
+                    showToast('Backup restaurado com sucesso!', 'success');
+                } catch {
+                    showToast('Arquivo de backup JSON inválido.', 'error');
                 }
-                syncFuturePreviews();
-                applyTheme();
-                renderSidebar();
-                if (currentView === 'dashboard') renderDashboard();
-                else if (currentView === 'month' && currentMonthKey && state.invoices[currentMonthKey]) renderMonthView(currentMonthKey);
-                else if (currentView === 'transactions') renderAllTransactionsView();
-                else renderDashboard();
-                if (window.lucide) lucide.createIcons();
             };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function initApp() {
+            loadState();
+            syncFuturePreviews();
+            saveState();
+            applyTheme();
+            renderSidebar();
+            updateGithubSyncDot();
+            navigateTo('dashboard');
+
+            const { token, gistId } = getGithubConfig();
+            if (token && gistId) {
+                pullFromGithubGist(false);
+            }
 
             if (typeof window.startCloudAuthListener === 'function') {
                 window.startCloudAuthListener({
-                    onReady: (cloudState, isNewUser) => {
-                        if (cloudState) {
-                            applyLoadedState(cloudState);
-                        } else {
-                            // Primeira vez na nuvem: tenta migrar se houver algo local
-                            loadState();
-                            applyLoadedState(state);
-                            pullFromGithubGist(false);
-                            if (isNewUser) saveState();
+                    onReady: (cloudState, isNewUser = false) => {
+                        if (cloudState && cloudState.invoices) {
+                            const hasSubcategories = cloudState.subcategories && typeof cloudState.subcategories === 'object' && !Array.isArray(cloudState.subcategories);
+                            const categories = Array.isArray(cloudState.categories) && cloudState.categories.length ? cloudState.categories : [...DEFAULT_CATEGORIES];
+                            const defaultCategory = cloudState.defaultCategory || 'Outros';
+                            state = {
+                                theme: cloudState.theme || state.theme,
+                                categories,
+                                defaultCategory: categories.some(category => category.name === defaultCategory)
+                                    ? defaultCategory
+                                    : (categories.find(category => category.name === 'Outros')?.name || categories[0].name),
+                                invoices: cloudState.invoices,
+                                merchantRules: cloudState.merchantRules || {},
+                                subcategories: hasSubcategories ? cloudState.subcategories : {}
+                            };
+                            if (!hasSubcategories) migrateSubcategoriesFromExistingData();
+                            normalizeExistingData();
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                            applyTheme();
+                            renderSidebar();
+                            if (currentView === 'dashboard') renderDashboard();
+                            else if (currentView === 'month' && currentMonthKey && state.invoices[currentMonthKey]) renderMonthView(currentMonthKey);
+                            else if (currentView === 'transactions') renderAllTransactionsView();
+                        } else if (isNewUser && Object.keys(state.invoices).length > 0) {
+                            window.saveCloudState(state);
                         }
                     },
                     onRemoteUpdate: (cloudState) => {
-                        applyLoadedState(cloudState);
+                        if (!cloudState || !cloudState.invoices) return;
+                        const serialized = JSON.stringify(cloudState);
+                        if (serialized === JSON.stringify(state)) return;
+                        const hasSubcategories = cloudState.subcategories && typeof cloudState.subcategories === 'object' && !Array.isArray(cloudState.subcategories);
+                        const categories = Array.isArray(cloudState.categories) && cloudState.categories.length ? cloudState.categories : [...DEFAULT_CATEGORIES];
+                        const defaultCategory = cloudState.defaultCategory || 'Outros';
+                        state = {
+                            theme: cloudState.theme || state.theme,
+                            categories,
+                            defaultCategory: categories.some(category => category.name === defaultCategory)
+                                ? defaultCategory
+                                : (categories.find(category => category.name === 'Outros')?.name || categories[0].name),
+                            invoices: cloudState.invoices,
+                            merchantRules: cloudState.merchantRules || {},
+                            subcategories: hasSubcategories ? cloudState.subcategories : {}
+                        };
+                        if (!hasSubcategories) migrateSubcategoriesFromExistingData();
+                        normalizeExistingData();
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                        applyTheme();
+                        renderSidebar();
+                        if (currentView === 'dashboard') renderDashboard();
+                        else if (currentView === 'month' && currentMonthKey && state.invoices[currentMonthKey]) renderMonthView(currentMonthKey);
+                        else if (currentView === 'transactions') renderAllTransactionsView();
                     }
                 });
-            } else {
-                loadState();
-                applyLoadedState(state);
-                pullFromGithubGist(false);
             }
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (currentView === 'dashboard') renderDashboard();
+                else if (currentView === 'month' && currentMonthKey && state.invoices[currentMonthKey]) renderMonthView(currentMonthKey);
+            }, 200);
         });
     </script>
 </body>
