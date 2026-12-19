@@ -523,6 +523,27 @@
                     <span class="text-slate-500 dark:text-slate-400">Exibindo <strong id="all-transactions-count" class="text-slate-900 dark:text-white">0</strong> lançamentos</span>
                     <span class="text-slate-500 dark:text-slate-400">Subtotal: <strong id="all-transactions-total" class="text-indigo-500">R$ 0,00</strong></span>
                 </div>
+                <div id="all-transactions-bulk-toolbar" class="hidden mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                    <div class="flex flex-wrap items-end gap-3">
+                        <span class="mr-auto pb-2 text-sm text-slate-500 dark:text-slate-400"><strong id="all-transactions-selected-count" class="text-slate-900 dark:text-white">0</strong> selecionados</span>
+                        <div>
+                            <label for="bulk-category" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Categoria</label>
+                            <select id="bulk-category" class="min-w-48 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                <option value="">Não alterar</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="bulk-subcategory" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Subcategoria</label>
+                            <select id="bulk-subcategory" class="min-w-48 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
+                                <option value="__bulk_keep__">Não alterar</option>
+                                <option value="__bulk_clear__">Sem subcategoria</option>
+                            </select>
+                        </div>
+                        <button type="button" onclick="applyBulkTransactionClassification()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-medium text-white">Aplicar aos selecionados</button>
+                        <button type="button" onclick="clearAllTransactionSelection()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium hover:border-indigo-500">Limpar seleção</button>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-400">A alteração vale para as linhas selecionadas. Selecione "Não alterar" para manter um campo como está; as regras para novas importações também serão atualizadas.</p>
+                </div>
             </div>
 
             <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
@@ -530,6 +551,9 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-surface-850 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="py-2 px-3 text-center">
+                                    <input id="all-transactions-select-visible" type="checkbox" aria-label="Selecionar lançamentos visíveis" onchange="toggleAllVisibleTransactions(this.checked)" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                </th>
                                 <th class="py-2 px-3 whitespace-nowrap cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('month')">Mês da fatura <span id="all-sort-icon-month" class="ml-1">↓</span></th>
                                 <th class="py-2 px-3 whitespace-nowrap cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('date')">Data <span id="all-sort-icon-date" class="ml-1">↕</span></th>
                                 <th class="py-2 px-3 text-center cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('weekday')">Dia <span id="all-sort-icon-weekday" class="ml-1">↕</span></th>
@@ -890,6 +914,7 @@
         let pendingPageCount = 0;
         let sortConfig = { key: 'date', dir: 'asc' };
         let allTransactionsSortConfig = { key: 'month', dir: 'desc' };
+        let selectedAllTransactionKeys = new Set();
 
         let chartInstances = {
             evolution: null,
@@ -2498,6 +2523,7 @@ Regras obrigatórias:
                 `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`
             ).join('');
             categoryFilter.value = state.categories.some(category => category.name === previousCategory) ? previousCategory : '';
+            populateBulkClassificationOptions();
 
             const transactions = invoiceKeys.flatMap(invoiceKey => {
                 const invoice = state.invoices[invoiceKey];
@@ -2528,7 +2554,8 @@ Regras obrigatórias:
             );
 
             if (!transactions.length) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">${invoiceKeys.length ? 'Nenhum lançamento encontrado com os filtros atuais.' : 'Nenhuma fatura importada ainda.'}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">${invoiceKeys.length ? 'Nenhum lançamento encontrado com os filtros atuais.' : 'Nenhuma fatura importada ainda.'}</td></tr>`;
+                updateAllTransactionSelectionUi();
                 if (window.lucide) lucide.createIcons();
                 return;
             }
@@ -2538,6 +2565,9 @@ Regras obrigatórias:
                 if (transaction.subcategory && !subcategories.includes(transaction.subcategory)) subcategories.push(transaction.subcategory);
                 return `
                     <tr class="hover:bg-slate-50 dark:hover:bg-surface-850/60 transition-colors">
+                        <td class="py-1.5 px-3 text-center">
+                            <input type="checkbox" aria-label="Selecionar lançamento de ${escapeHtml(transaction.description)}" data-invoice-key="${escapeHtml(transaction.invoiceKey)}" data-transaction-id="${escapeHtml(transaction.id)}" ${selectedAllTransactionKeys.has(allTransactionSelectionKey(transaction.invoiceKey, transaction.id)) ? 'checked' : ''} onchange="toggleAllTransactionRowSelection(this)" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        </td>
                         <td class="py-1.5 px-3 whitespace-nowrap font-medium text-indigo-500">${escapeHtml(transaction.invoiceLabel)}</td>
                         <td class="py-1.5 px-3 whitespace-nowrap text-slate-500 dark:text-slate-400">${formatDateBR(transaction.date)}</td>
                         <td class="py-1.5 px-3 whitespace-nowrap text-center font-medium text-slate-500 dark:text-slate-400">${getWeekdayAbbreviation(transaction.date)}</td>
@@ -2572,7 +2602,143 @@ Regras obrigatórias:
                     </tr>
                 `;
             }).join('');
+            updateAllTransactionSelectionUi();
             if (window.lucide) lucide.createIcons();
+        }
+
+        function allTransactionSelectionKey(invoiceKey, transactionId) {
+            return JSON.stringify([invoiceKey, transactionId]);
+        }
+
+        function populateBulkClassificationOptions() {
+            const categorySelect = document.getElementById('bulk-category');
+            const subcategorySelect = document.getElementById('bulk-subcategory');
+            if (!categorySelect || !subcategorySelect) return;
+
+            const selectedCategory = categorySelect.value;
+            const selectedSubcategory = subcategorySelect.value;
+            categorySelect.innerHTML = '<option value="">Não alterar</option>' + getSortedCategories().map(category =>
+                `<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`
+            ).join('');
+            categorySelect.value = state.categories.some(category => category.name === selectedCategory) ? selectedCategory : '';
+
+            const subcategoryNames = new Set(
+                Object.values(state.subcategories || {})
+                    .flatMap(list => Array.isArray(list) ? list : [])
+                    .map(name => String(name || '').trim())
+                    .filter(Boolean)
+            );
+            Object.values(state.invoices || {}).forEach(invoice => {
+                (invoice.transactions || []).forEach(transaction => {
+                    const name = String(transaction.subcategory || '').trim();
+                    if (name) subcategoryNames.add(name);
+                });
+            });
+            const sortedSubcategories = [...subcategoryNames].sort((a, b) =>
+                a.localeCompare(b, 'pt-BR', { sensitivity: 'base' })
+            );
+            subcategorySelect.innerHTML = '<option value="__bulk_keep__">Não alterar</option><option value="__bulk_clear__">Sem subcategoria</option>' + sortedSubcategories.map(name =>
+                `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
+            ).join('');
+            subcategorySelect.value = ['__bulk_keep__', '__bulk_clear__', ...sortedSubcategories].includes(selectedSubcategory)
+                ? selectedSubcategory
+                : '__bulk_keep__';
+        }
+
+        function updateAllTransactionSelectionUi() {
+            const toolbar = document.getElementById('all-transactions-bulk-toolbar');
+            const count = document.getElementById('all-transactions-selected-count');
+            const tbody = document.getElementById('all-transactions-table-body');
+            const selectVisible = document.getElementById('all-transactions-select-visible');
+            if (!toolbar || !count || !tbody || !selectVisible) return;
+
+            for (const key of selectedAllTransactionKeys) {
+                const [invoiceKey, transactionId] = JSON.parse(key);
+                const invoice = state.invoices[invoiceKey];
+                if (!invoice?.transactions?.some(transaction => transaction.id === transactionId)) {
+                    selectedAllTransactionKeys.delete(key);
+                }
+            }
+
+            count.textContent = selectedAllTransactionKeys.size;
+            toolbar.classList.toggle('hidden', selectedAllTransactionKeys.size === 0);
+            const visibleCheckboxes = [...tbody.querySelectorAll('input[data-invoice-key][data-transaction-id]')];
+            const selectedVisibleCount = visibleCheckboxes.filter(checkbox =>
+                selectedAllTransactionKeys.has(allTransactionSelectionKey(checkbox.dataset.invoiceKey, checkbox.dataset.transactionId))
+            ).length;
+            selectVisible.checked = visibleCheckboxes.length > 0 && selectedVisibleCount === visibleCheckboxes.length;
+            selectVisible.indeterminate = selectedVisibleCount > 0 && selectedVisibleCount < visibleCheckboxes.length;
+        }
+
+        function toggleAllTransactionRowSelection(checkbox) {
+            const key = allTransactionSelectionKey(checkbox.dataset.invoiceKey, checkbox.dataset.transactionId);
+            if (checkbox.checked) selectedAllTransactionKeys.add(key);
+            else selectedAllTransactionKeys.delete(key);
+            updateAllTransactionSelectionUi();
+        }
+
+        function toggleAllVisibleTransactions(checked) {
+            const tbody = document.getElementById('all-transactions-table-body');
+            if (!tbody) return;
+            tbody.querySelectorAll('input[data-invoice-key][data-transaction-id]').forEach(checkbox => {
+                const key = allTransactionSelectionKey(checkbox.dataset.invoiceKey, checkbox.dataset.transactionId);
+                if (checked) selectedAllTransactionKeys.add(key);
+                else selectedAllTransactionKeys.delete(key);
+            });
+            updateAllTransactionSelectionUi();
+        }
+
+        function clearAllTransactionSelection() {
+            selectedAllTransactionKeys.clear();
+            updateAllTransactionSelectionUi();
+        }
+
+        function applyBulkTransactionClassification() {
+            if (!selectedAllTransactionKeys.size) {
+                showToast('Selecione ao menos um lançamento.', 'info');
+                return;
+            }
+
+            const category = document.getElementById('bulk-category').value;
+            const subcategory = document.getElementById('bulk-subcategory').value;
+            if (category && !state.categories.some(item => item.name === category)) {
+                showToast('A categoria selecionada não existe mais.', 'error');
+                return;
+            }
+            if (!category && subcategory === '__bulk_keep__') {
+                showToast('Escolha uma categoria ou subcategoria para aplicar.', 'info');
+                return;
+            }
+
+            let updatedCount = 0;
+            selectedAllTransactionKeys.forEach(key => {
+                const [invoiceKey, transactionId] = JSON.parse(key);
+                const transaction = state.invoices[invoiceKey]?.transactions?.find(item => item.id === transactionId);
+                if (!transaction) return;
+
+                const nextCategory = category || transaction.category;
+                const nextSubcategory = subcategory === '__bulk_keep__'
+                    ? (transaction.subcategory || '')
+                    : (subcategory === '__bulk_clear__' ? '' : subcategory);
+                if (transaction.category === nextCategory && (transaction.subcategory || '') === nextSubcategory) return;
+
+                transaction.category = nextCategory;
+                transaction.subcategory = nextSubcategory;
+                registerSubcategory(nextCategory, nextSubcategory);
+                learnMerchantRule(transaction.description, nextCategory, nextSubcategory);
+                updatedCount++;
+            });
+
+            if (!updatedCount) {
+                showToast('Os lançamentos selecionados já têm essa classificação.', 'info');
+                return;
+            }
+
+            saveState();
+            selectedAllTransactionKeys.clear();
+            renderAllTransactionsView();
+            renderSidebar();
+            showToast(`${updatedCount} lançamento(s) atualizado(s).`, 'success');
         }
 
         function sortAllTransactions(key) {
