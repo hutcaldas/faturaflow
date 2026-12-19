@@ -1013,6 +1013,16 @@
             return (Number(value) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
 
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[char]);
+        }
+
         function formatDateBR(isoDate) {
             if (!isoDate || !isoDate.includes('-')) return isoDate || '-';
             const [y, m, d] = isoDate.split('-');
@@ -2044,7 +2054,15 @@ Regras obrigatórias:
                     <td class="py-1.5 px-3 whitespace-nowrap text-slate-500 dark:text-slate-400">${formatDateBR(t.date)}</td>
                     <td class="py-1.5 px-3 font-medium truncate max-w-[320px]" title="${t.description}${t.notes ? ' — ' + t.notes : ''}">${t.description}${t.notes ? ` <span class="text-[11px] text-slate-400 font-normal">• ${t.notes}</span>` : ''}</td>
                     <td class="py-1.5 px-3 whitespace-nowrap">
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold" style="background:${getCategoryColor(t.category)}22;color:${getCategoryColor(t.category)}">${t.category}</span>
+                        <select
+                            aria-label="Alterar categoria de ${escapeHtml(t.description)}"
+                            data-transaction-id="${escapeHtml(t.id)}"
+                            onchange="changeTransactionCategory(this.dataset.transactionId, this.value)"
+                            class="inline-flex max-w-full cursor-pointer appearance-none rounded-full border-0 px-2 py-0.5 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            style="background:${getCategoryColor(t.category)}22;color:${getCategoryColor(t.category)}"
+                        >
+                            ${state.categories.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === t.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                        </select>
                         ${t.subcategory ? `<span class="ml-1 text-[11px] text-slate-400">› ${t.subcategory}</span>` : ''}
                     </td>
                     <td class="py-1.5 px-3 text-[11px] whitespace-nowrap">${t.type}${t.installmentTotal ? ` (${t.installmentCurrent}/${t.installmentTotal})` : ''}</td>
@@ -2055,6 +2073,27 @@ Regras obrigatórias:
                     </td>
                 </tr>
             `).join('');
+        }
+
+        function changeTransactionCategory(txId, category) {
+            if (!currentMonthKey || !state.invoices[currentMonthKey]) {
+                showToast('Não foi possível atualizar a categoria.', 'error');
+                return;
+            }
+
+            const transaction = state.invoices[currentMonthKey].transactions.find(t => t.id === txId);
+            if (!transaction || !state.categories.some(c => c.name === category)) {
+                showToast('Lançamento ou categoria não encontrado.', 'error');
+                renderMonthView(currentMonthKey);
+                return;
+            }
+
+            transaction.category = category;
+            learnMerchantRule(transaction.description, category, transaction.subcategory || '');
+            saveState();
+            renderMonthView(currentMonthKey);
+            renderSidebar();
+            showToast('Categoria atualizada!', 'success');
         }
 
         // --- Transaction CRUD ---
