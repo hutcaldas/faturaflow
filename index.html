@@ -118,6 +118,7 @@
                 <div>
                     <h1 class="font-bold text-xl tracking-tight leading-none">Fatura<span class="text-indigo-500">Flow</span></h1>
                     <p class="text-[11px] font-medium text-slate-400 mt-1">Análise de Cartão de Crédito</p>
+                    <p id="last-update-sidebar" class="text-[10px] font-medium text-emerald-500/90 mt-0.5">Último update: carregando...</p>
                 </div>
             </div>
             <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-200">
@@ -242,6 +243,7 @@
                 <div>
                     <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Dashboard Geral</h2>
                     <p class="text-sm text-slate-500 dark:text-slate-400">Visão consolidada de todas as suas faturas de cartão de crédito</p>
+                    <p id="last-update-dashboard" class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Último update: carregando...</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button onclick="openImportModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm w-fit">
@@ -3736,6 +3738,23 @@ Regras obrigatórias:
 
         // --- App Bootstrap ---
         document.addEventListener('DOMContentLoaded', () => {
+            // Atualiza automaticamente a data/hora da última modificação do arquivo index.html
+            const lastMod = new Date(document.lastModified);
+            if (!isNaN(lastMod.getTime())) {
+                const formatted = lastMod.toLocaleString('pt-BR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }).replace(',', ' às');
+                const text = `Último update: ${formatted}`;
+                const elSidebar = document.getElementById('last-update-sidebar');
+                const elDashboard = document.getElementById('last-update-dashboard');
+                if (elSidebar) elSidebar.textContent = text;
+                if (elDashboard) elDashboard.textContent = text;
+            }
+
             if (window.lucide) lucide.createIcons();
             const applyLoadedState = (parsed) => {
                 if (parsed && typeof parsed === 'object') {
