@@ -1565,12 +1565,15 @@
                 const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
                 const active = currentView === 'month' && currentMonthKey === key;
                 const statusTag = inv.isPreview
-                    ? '<span class="ml-1.5 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">Prévia</span>'
-                    : '<span class="ml-1.5 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400">Fechada</span>';
+                    ? '<span class="inline-flex w-fit whitespace-nowrap shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">Prévia</span>'
+                    : '<span class="inline-flex w-fit whitespace-nowrap shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400">Fechada</span>';
                 return `
-                    <button onclick="navigateTo('month', '${key}')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-colors ${active ? 'bg-indigo-500/10 text-indigo-500 font-semibold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 font-medium'}">
-                        <span class="truncate flex items-center">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}${statusTag}</span>
-                        <span class="text-xs opacity-80">${formatBRL(total)}</span>
+                    <button onclick="navigateTo('month', '${key}')" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors ${active ? 'bg-indigo-500/10 text-indigo-500 font-semibold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-800 font-medium'}">
+                        <div class="flex flex-col items-start min-w-0 gap-1">
+                            <span class="truncate w-full text-left leading-tight">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}</span>
+                            ${statusTag}
+                        </div>
+                        <span class="text-xs opacity-80 whitespace-nowrap shrink-0">${formatBRL(total)}</span>
                     </button>
                 `;
             }).join('');
@@ -2475,9 +2478,12 @@ Regras obrigatórias:
                     const total = inv.transactions.reduce((s, t) => s + t.amount, 0);
                     return `
                         <button onclick="navigateTo('month', '${k}')" class="text-left bg-white dark:bg-surface-900 border ${inv.isPreview ? 'border-amber-400/60 dark:border-amber-500/40 border-dashed' : 'border-rose-400/50 dark:border-rose-500/30'} hover:border-indigo-500 rounded-2xl p-5 shadow-sm transition-all">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="font-bold text-base flex items-center gap-2">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}${inv.isPreview ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">Prévia</span>' : '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400">Fechada</span>'}</span>
-                                <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 font-semibold">${inv.transactions.length} itens</span>
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <div class="flex flex-col items-start gap-1.5 min-w-0">
+                                    <span class="font-bold text-base leading-tight">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}</span>
+                                    ${inv.isPreview ? '<span class="inline-flex whitespace-nowrap shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400">Prévia</span>' : '<span class="inline-flex whitespace-nowrap shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400">Fechada</span>'}
+                                </div>
+                                <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 font-semibold whitespace-nowrap shrink-0">${inv.transactions.length} itens</span>
                             </div>
                             <p class="text-2xl font-bold ${inv.isPreview ? 'text-amber-500' : 'text-rose-500'}">${formatBRL(total)}</p>
                         </button>
