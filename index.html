@@ -4256,5 +4256,251 @@ Regras obrigatórias:
             }, 200);
         });
     </script>
+    <script>
+/* FaturaFlow: correções + entrada automática pelo faturaflow_inbox.json.
+   Precisa ficar depois do script principal. */
+(() => {
+const INBOX = 'faturaflow_inbox.json';
+let gistReady = false, gistDirty = false;
+
+/* ---------- Proteção do Gist: não envia antes de baixar ---------- */
+const oSchedule = scheduleGithubPush;
+scheduleGithubPush = function (allowEmpty) {
+    if (!gistReady) return;
+    gistDirty = true;
+    oSchedule(allowEmpty);
+};
+const oPush = pushToGithubGist;
+pushToGithubGist = async function (...a) {
+    const ok = await oPush(...a);
+    if (ok) { gistReady = true; gistDirty = false; }
+    return ok;
+};
+const oPull = pullFromGithubGistDetailed;
+pullFromGithubGistDetailed = async function (...a) {
+    const r = await oPull(...a);
+    if (r.status !== 'error') { gistReady = true; await importInbox(); }
+    return r;
+};
+const oDisconnect = disconnectGithubSync;
+disconnectGithubSync = function () { gistReady = false; oDisconnect(); };
+
+/* ---------- Limpa caracteres que permitiriam injetar HTML ---------- */
+const clean = t => {
+    ['description', 'notes', 'subcategory'].forEach(f => {
+        if (typeof t[f] === 'string') t[f] = t[f].replace(/[<>"`]/g, ' ');
+    });
+};
+const oNormalize = normalizeExistingData;
+normalizeExistingData = function () {
+    oNormalize();
+    Object.values(state.invoices).forEach(i => (i.transactions || []).forEach(clean));
+};
+const oReview = renderReviewTable;
+renderReviewTable = function () { pendingImportTransactions.forEach(clean); oReview(); };
+
+/* ---------- Prévias ---------- */
+const merchant = t => normalizeMerchantKey(t.description);
+const txKey = t => `${merchant(t)}|${Math.round(t.amount * 100)}|${t.installmentTotal || 0}|${t.installmentCurrent || 0}`;
+const isUserTx = t => Boolean(t.source) || !String(t.id).startsWith('tx_prev_');
+const remaining = t => (t.type === 'Parcelado' && t.installmentCurrent && t.installmentTotal) ? t.installmentTotal - t.installmentCurrent : 0;
+const closedKeys = () => Object.keys(state.invoices).filter(k => !state.invoices[k].isPreview).sort();
+
+function addMonths(key, n) {
+    const [y, m] = key.split('-').map(Number);
+    const d = new Date(y, m - 1 + n, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+function ensurePreview(key) {
+    const [year, month] = key.split('-');
+    return state.invoices[key] ||= { key, month, year, isPreview: true, transactions: [] };
+}
+/* Marca um lançamento projetado como "do usuário", para não ser recriado */
+function claim(key, id) {
+    const inv = state.invoices[key];
+    const t = inv?.isPreview && inv.transactions.find(x => x.id === id);
+    if (t && !isUserTx(t)) (inv.removed ||= []).push(t.projKey || txKey(t));
+    return t;
+}
+function project(t, key, offset, installment) {
+    const day = parseInt(String(t.date).slice(-2), 10) || 1;
+    const [y, m] = (day >= 13 ? addMonths(key, -1) : key).split('-');
+    const c = { ...t, date: safePreviewDate(t.date, y, m), id: `tx_prev_${offset}_${Math.random().toString(36).slice(2, 10)}`, notes: t.notes ? `${t.notes} • Prévia` : 'Prévia' };
+    delete c.source;
+    if (installment) c.installmentCurrent = Number(t.installmentCurrent) + offset;
+    c.projKey = txKey(c);
+    return c;
+}
+syncFuturePreviews = function () {
+    normalizeExistingData();
+    const base = closedKeys().pop() || '';
+    const future = () => Object.keys(state.invoices).filter(k => k > base && state.invoices[k].isPreview).sort();
+    future().forEach(k => { state.invoices[k].transactions = state.invoices[k].transactions.filter(isUserTx); });
+
+    const add = (c, key, recurring) => {
+        const inv = ensurePreview(key);
+        if (!inv.isPreview || inv.removed?.includes(c.projKey)) return;
+        const dup = inv.transactions.some(u => isUserTx(u) && (txKey(u) === c.projKey || (recurring && merchant(u) === merchant(c))));
+        if (!dup) inv.transactions.push(c);
+    };
+    const list = state.invoices[base]?.transactions || [];
+    const horizon = Math.max(0, ...list.map(remaining));
+    list.filter(t => !isAdjustmentTransaction(t)).forEach(t => {
+        const rem = remaining(t);
+        const recurring = t.amount > 0 && (t.type === 'Recorrente' || t.type === 'Fixo' || isSubscriptionCategoryName(t.category));
+        for (let n = 1; n <= (rem || (recurring ? horizon : 0)); n++) add(project(t, addMonths(base, n), n, rem > 0), addMonths(base, n), recurring);
+    });
+    // Parcelas de compras que entraram direto nas prévias
+    future().forEach(k => state.invoices[k].transactions.filter(t => isUserTx(t) && remaining(t) > 0).forEach(t => {
+        for (let n = 1; n <= remaining(t); n++) add(project(t, addMonths(k, n), n, true), addMonths(k, n), false);
+    }));
+    future().forEach(k => {
+        const i = state.invoices[k];
+        if (!i.transactions.length && !i.removed?.length && !i.inboxDone?.length) delete state.invoices[k];
+    });
+    return future().length;
+};
+
+const oSaveForm = saveTransactionForm;
+saveTransactionForm = function (e) {
+    const field = document.getElementById('tx-id');
+    const t = claim(currentMonthKey, field.value);
+    if (t && !isUserTx(t)) t.id = field.value = 'tx_user_' + Date.now();
+    oSaveForm(e);
+};
+const oDelete = deleteTransaction;
+deleteTransaction = function (id) { claim(currentMonthKey, id); oDelete(id); };
+const oCategory = updateTransactionCategory;
+updateTransactionCategory = function (key, id, value) {
+    const t = claim(key, id); if (t) t.source ||= 'manual';
+    oCategory(key, id, value);
+};
+const oSubcategory = updateTransactionSubcategory;
+updateTransactionSubcategory = function (key, id, value) {
+    const t = claim(key, id); if (t) t.source ||= 'manual';
+    oSubcategory(key, id, value);
+};
+
+const oConfirmImport = confirmSaveImportedInvoice;
+confirmSaveImportedInvoice = function () {
+    const key = `${document.getElementById('review-year').value}-${document.getElementById('review-month').value}`;
+    const inv = state.invoices[key];
+    if (inv && !inv.isPreview && !confirm(`Já existe uma fatura fechada em ${key} com ${inv.transactions.length} lançamentos. Substituir?`)) return;
+    oConfirmImport();
+};
+
+/* ---------- Entrada automática ---------- */
+function money(v) {
+    if (typeof v === 'number') return v;
+    let t = String(v ?? '').replace(/[^\d.,-]/g, '');
+    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+    return parseFloat(t);
+}
+function isoDate(v) {
+    const t = String(v ?? '');
+    const local = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (/^\d{4}-\d\d-\d\dT.*(Z|[+-]\d\d:?\d\d)$/.test(t)) return local(new Date(t));
+    let m = t.match(/(\d{4})-(\d\d)-(\d\d)/);
+    if (m) return m[0];
+    m = t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d\d))?/);
+    if (!m || +m[1] > 31 || +m[2] > 12) return null;
+    let y = m[3] ? +(m[3].length === 2 ? '20' + m[3] : m[3]) : new Date().getFullYear();
+    if (!m[3] && new Date(y, m[2] - 1, +m[1]) > Date.now() + 7 * 864e5) y--;
+    return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+function parseItem(raw) {
+    const item = typeof raw === 'string' ? { mensagem: raw } : (raw || {});
+    const pick = (...names) => item[Object.keys(item).find(k => names.includes(k.toLowerCase()))];
+    const text = String(pick('mensagem', 'message', 'texto', 'text', 'notification') || '');
+    if (/negad|recusad|n[aã]o autorizad/i.test(text)) return null;
+    const stamp = pick('datahora', 'timestamp', 'datetime');
+    const date = isoDate(pick('data', 'date')) || isoDate(text.match(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?/)?.[0]) || isoDate(stamp);
+    const value = pick('valor', 'amount', 'value');
+    const each = text.match(/(\d{1,2})\s*x\s+de\s+R\$\s*([\d.,]*\d)/i);
+    const total = Number(pick('parcelas', 'installments') || each?.[1] || text.match(/em\s+(\d{1,2})\s*(x\b|vezes|parcelas)/i)?.[1] || 1);
+    let amount = money(value ?? text.match(/R\$\s*([\d.,]*\d)/i)?.[1]);
+    if (total > 1) amount = (each && value === undefined) ? money(each[2]) : Math.round(amount / total * 100) / 100;
+    const desc = String(pick('estabelecimento', 'descricao', 'descrição', 'description', 'merchant', 'loja')
+        || text.match(/(?:estabelecimento|local|loja)\s*:\s*([^\n]+)/i)?.[1]
+        || text.match(/\b(?:em|no|na|EM|NO|NA)\s+(?!R\$|\d)([A-ZÀ-Ú][^\n,;]*?)(?=\s+(?:em|no dia|dia|às|para|com)\b|[,;\n]|\.(?:\s|$)|$)/)?.[1]
+        || '').replace(/[<>"`*_]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!date || !desc || !amount) return null;
+    if (/estorn|cancelad/i.test(text)) amount = -Math.abs(amount);
+    return { date, desc, amount, total, id: pick('id'), seed: `${stamp || ''}|${text}` };
+}
+function readList(content) {
+    try {
+        const d = JSON.parse(content);
+        return Array.isArray(d) ? d : (Object.values(d).find(Array.isArray) || [d]);
+    } catch {
+        return content.split('\n').filter(l => l.trim()).map(l => { try { return JSON.parse(l); } catch { return l; } });
+    }
+}
+function applyInbox(content) {
+    const done = new Set(Object.values(state.invoices).flatMap(i => i.inboxDone || []));
+    const last = closedKeys().pop() || '';
+    const seen = {};
+    let added = 0, invalid = 0;
+    readList(content).forEach(raw => {
+        const p = parseItem(raw);
+        if (!p) { invalid++; return; }
+        let id = String(p.id || `${p.date}|${p.desc}|${p.amount}|${p.seed}`);
+        seen[id] = (seen[id] || 0) + 1;
+        id += '#' + seen[id];
+        // Ciclo: do dia 13 em diante vai para a fatura do mês seguinte
+        const key = Number(p.date.slice(8)) >= 13 ? addMonths(p.date.slice(0, 7), 1) : p.date.slice(0, 7);
+        if (done.has(id) || key <= last) return;
+        const category = autoCategorize(p.desc);
+        const recurring = isSubscriptionCategoryName(category);
+        const parcel = !recurring && p.total > 1;
+        const inv = ensurePreview(key);
+        if (recurring) inv.transactions = inv.transactions.filter(t => isUserTx(t) || merchant(t) !== normalizeMerchantKey(p.desc));
+        inv.transactions.push({
+            id: 'tx_inbox_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            source: 'inbox', date: p.date, description: p.desc, amount: p.amount, category,
+            subcategory: getLearnedRule(p.desc)?.subcategory || '',
+            type: recurring ? 'Recorrente' : (p.amount < 0 ? 'Crédito' : (parcel ? 'Parcelado' : 'À vista')),
+            installmentCurrent: parcel ? 1 : null, installmentTotal: parcel ? p.total : null,
+            notes: 'WhatsApp'
+        });
+        (inv.inboxDone ||= []).push(id);
+        added++;
+    });
+    return { added, invalid };
+}
+async function importInbox() {
+    const { token, gistId } = getGithubConfig();
+    try {
+        const res = await fetch(`https://api.github.com/gists/${gistId}`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error(res.status);
+        const file = (await res.json()).files?.[INBOX];
+        if (!file) return;
+        const content = file.truncated ? await (await fetch(file.raw_url, { cache: 'no-store' })).text() : file.content;
+        if (!content?.trim()) return;
+        const { added, invalid } = applyInbox(content);
+        if (added) {
+            syncFuturePreviews();
+            saveState();
+            renderSidebar();
+            if (currentView === 'dashboard') renderDashboard();
+            else if (currentView === 'month' && state.invoices[currentMonthKey]) renderMonthView(currentMonthKey);
+            else renderAllTransactionsView();
+            showToast(`${added} compra(s) do WhatsApp adicionada(s) às prévias.`, 'success');
+        }
+        if (invalid) showToast(`${invalid} item(ns) da entrada não reconhecido(s).`, 'info');
+    } catch (e) {
+        console.error('Erro na caixa de entrada:', e);
+        showToast('Não foi possível ler o faturaflow_inbox.json.', 'error');
+    }
+}
+function refresh() {
+    const { token, gistId } = getGithubConfig();
+    if (token && gistId && !gistDirty && !document.hidden && !document.querySelector('[id^="modal-"].flex')) pullFromGithubGist(false);
+}
+document.addEventListener('visibilitychange', refresh);
+setInterval(refresh, 5 * 60 * 1000);
+window.faturaflowInbox = { applyInbox, parseItem };
+})();
+    </script>
 </body>
 </html>
