@@ -141,7 +141,7 @@
                 <div>
                     <h1 class="font-bold text-xl tracking-tight leading-none">Fatura<span class="text-indigo-500">Flow</span></h1>
                     <p class="text-[11px] font-medium text-slate-400 mt-1">Análise de Cartão de Crédito</p>
-                    <p id="last-update-sidebar" class="text-[10px] font-medium text-emerald-500/90 mt-0.5">Último update: 22/12/2026 às 04:23</p>
+                    <p id="last-update-sidebar" class="text-[10px] font-medium text-emerald-500/90 mt-0.5">Último update: 22/12/2026 às 13:23</p>
                 </div>
             </div>
             <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-200">
@@ -569,7 +569,7 @@
                                 </th>
                                 <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('description')">
                                     Estabelecimento / Descrição <span id="sort-icon-description" class="ml-1">↕</span>
-                                </th>
+                                </th><th class="py-2 px-3">TAG</th>
                                 <th class="py-2 px-3 text-center cursor-pointer hover:text-indigo-500 select-none" onclick="sortTransactions('category')">
                                     Categoria / Subcategoria <span id="sort-icon-category" class="ml-1">↕</span>
                                 </th>
@@ -672,10 +672,10 @@
                                 <th class="py-2 px-3 whitespace-nowrap cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('month')">Mês da fatura <span id="all-sort-icon-month" class="ml-1">↓</span></th>
                                 <th class="py-2 px-3 whitespace-nowrap cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('date')">Data <span id="all-sort-icon-date" class="ml-1">↕</span></th>
                                 <th class="py-2 px-3 text-center cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('weekday')">Dia <span id="all-sort-icon-weekday" class="ml-1">↕</span></th>
-                                <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('description')">Estabelecimento / Descrição <span id="all-sort-icon-description" class="ml-1">↕</span></th>
+                                <th class="py-2 px-3 cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('description')">Estabelecimento / Descrição <span id="all-sort-icon-description" class="ml-1">↕</span></th><th class="py-2 px-3">TAG</th>
                                 <th class="py-2 px-3 text-center whitespace-nowrap cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('category')">Categoria / Subcategoria <span id="all-sort-icon-category" class="ml-1">↕</span></th>
                                 <th class="py-2 px-3 whitespace-nowrap cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('type')">Tipo / Parcela <span id="all-sort-icon-type" class="ml-1">↕</span></th>
-                                <th class="py-2 px-3 text-right cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('amount')">Valor <span id="all-sort-icon-amount" class="ml-1">↕</span></th><th class="py-2 px-3 text-center">Ações</th>
+                                <th class="py-2 px-3 text-right cursor-pointer hover:text-indigo-500 select-none" onclick="sortAllTransactions('amount')">Valor <span id="all-sort-icon-amount" class="ml-1">↕</span></th>
                             </tr>
                         </thead>
                         <tbody id="all-transactions-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 text-xs"></tbody>
@@ -915,8 +915,9 @@
                         <input type="number" min="1" id="tx-inst-tot" placeholder="Ex: 10" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                     </div>
                 </div>
+                <div><label class="block text-xs font-medium text-slate-500 mb-1">TAG</label><input type="text" id="tx-tag" maxlength="80" placeholder="Ex: Remédio de tosse" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700"></div>
                 <div>
-                    <label class="block text-xs font-medium text-slate-500 mb-1">Observações / Tags</label>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Observações</label>
                     <input type="text" id="tx-notes" placeholder="Ex: viagem, reembolsável, aniversário..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
@@ -3465,7 +3466,7 @@ Regras obrigatórias:
             const max = parseFloat(document.getElementById('filter-max').value);
 
             let filtered = inv.transactions.filter(t => {
-                if (search && !(`${t.description} ${t.notes || ''} ${t.category} ${t.subcategory || ''}`).toLowerCase().includes(search)) return false;
+                if (search && !(`${t.description} ${t.notes || ''} ${t.category} ${t.subcategory || ''} ${t.tag || ''}`).toLowerCase().includes(search)) return false;
                 if (cat !== 'all' && t.category !== cat) return false;
                 if (!matchesSubcategoryFilter(t, subcategory)) return false;
                 if (type !== 'all' && t.type !== type) return false;
@@ -3596,7 +3597,7 @@ Regras obrigatórias:
             }).filter(transaction => {
                 if (monthFilter.value && transaction.invoiceKey !== monthFilter.value) return false;
                 if (categoryFilter.value && transaction.category !== categoryFilter.value) return false;
-                if (search && !`${transaction.description} ${transaction.notes || ''} ${transaction.category} ${transaction.subcategory || ''}`.toLowerCase().includes(search)) return false;
+                if (search && !`${transaction.description} ${transaction.notes || ''} ${transaction.category} ${transaction.subcategory || ''} ${transaction.tag || ''}`.toLowerCase().includes(search)) return false;
                 return true;
             }).sort(compareAllTransactions);
 
@@ -4285,7 +4286,7 @@ disconnectGithubSync = function () { gistReady = false; oDisconnect(); };
 
 /* ---------- Limpa caracteres que permitiriam injetar HTML ---------- */
 const clean = t => {
-    ['description', 'notes', 'subcategory'].forEach(f => {
+    ['description', 'notes', 'subcategory', 'tag'].forEach(f => {
         if (typeof t[f] === 'string') t[f] = t[f].replace(/[<>"`]/g, ' ');
     });
 };
@@ -4372,7 +4373,7 @@ const oSaveForm = saveTransactionForm;
 saveTransactionForm = function (e) {
     const field = document.getElementById('tx-id');
     const t = claim(currentMonthKey, field.value);
-    if (t && !isUserTx(t)) t.id = field.value = 'tx_user_' + Date.now();
+    if (t && state.invoices[currentMonthKey].isPreview && String(t.id).startsWith('tx_prev_')) t.id = field.value = 'tx_user_' + Date.now();
     oSaveForm(e);
 };
 const oDelete = deleteTransaction;
@@ -4636,7 +4637,8 @@ function actionButtons(row) {
         b.onclick = () => action(ref.dataset.invoiceKey, ref.dataset.transactionId);
         box.appendChild(b);
     });
-    (row.tagName === 'TR' ? row : ref.parentElement).appendChild(box);
+    if (row.tagName === 'TR') { row.cells[0].append(...box.childNodes); row.cells[0].style.whiteSpace = 'nowrap'; }
+    else ref.parentElement.appendChild(box);
 }
 const oBankView = renderAllTransactionsView;
 renderAllTransactionsView = function () {
@@ -4653,6 +4655,64 @@ renderAllTransactionsView = function () {
         const view = document.getElementById('view-transactions');
         view.insertBefore(b, view.children[1]);
     }
+};
+
+/* ---------- TAG: informação extra por compra ---------- */
+window.saveTag = function (key, id, value) {
+    const inv = state.invoices[key];
+    const t = claim(key, id) || inv?.transactions.find(x => x.id === id);
+    if (!t) return;
+    t.tag = value.replace(/[<>"`]/g, ' ').trim();
+    if (inv.isPreview) t.source ||= 'manual';
+    saveState();
+};
+function tagField(row) {
+    const ref = row.querySelector('select[data-transaction-id]');
+    if (!ref) return;
+    const key = ref.dataset.invoiceKey || currentMonthKey, id = ref.dataset.transactionId;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 80;
+    input.placeholder = '+ TAG';
+    input.setAttribute('aria-label', 'TAG');
+    input.value = state.invoices[key]?.transactions.find(x => x.id === id)?.tag || '';
+    input.className = 'w-36 max-w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-surface-950 px-2 py-1 text-[11px]';
+    input.onchange = () => saveTag(key, id, input.value);
+    if (row.tagName === 'TR') row.insertCell(ref.dataset.invoiceKey ? 5 : 3).appendChild(input);
+    else { input.style.width = '100%'; row.appendChild(input); }
+}
+const decorate = ids => ids.forEach(id => [...(document.getElementById(id)?.children || [])].forEach(tagField));
+const oTagMonth = renderMonthTable;
+renderMonthTable = function () { oTagMonth(); decorate(['transactions-table-body', 'transactions-mobile-list']); };
+const oTagBank = renderAllTransactionsView;
+renderAllTransactionsView = function () { oTagBank(); decorate(['all-transactions-table-body', 'all-transactions-mobile-list']); };
+const oTagForm = saveTransactionForm;
+saveTransactionForm = function (e) {
+    const key = currentMonthKey, id = document.getElementById('tx-id').value;
+    const value = document.getElementById('tx-tag').value;
+    const before = new Set(state.invoices[key].transactions);
+    oTagForm(e);
+    // o formulário troca o objeto do lançamento: grava a TAG no novo
+    const t = state.invoices[key]?.transactions.find(x => !before.has(x) && (x.source || !String(x.id).startsWith('tx_prev_')));
+    if (t) { saveTag(key, t.id, value); currentView === 'transactions' ? renderAllTransactionsView() : renderMonthView(key); }
+};
+const oTagOpen = openEditTransactionModal;
+openEditTransactionModal = function (id) {
+    document.getElementById('tx-tag').value = state.invoices[currentMonthKey]?.transactions.find(x => x.id === id)?.tag || '';
+    oTagOpen(id);
+};
+const oTagAdd = openAddTransactionModal;
+openAddTransactionModal = function () { document.getElementById('tx-tag').value = ''; oTagAdd(); };
+/* A fatura em PDF substitui a prévia: leva as TAGs junto */
+const oTagImport = confirmSaveImportedInvoice;
+confirmSaveImportedInvoice = function () {
+    const key = `${document.getElementById('review-year').value}-${document.getElementById('review-month').value}`;
+    const old = (state.invoices[key]?.transactions || []).filter(t => t.tag);
+    pendingImportTransactions.forEach(t => {
+        const i = old.findIndex(o => o.amount === t.amount && o.date === t.date);
+        if (i >= 0) t.tag = old.splice(i, 1)[0].tag;
+    });
+    oTagImport();
 };
 
 /* ---------- Entrada automática ---------- */
