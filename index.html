@@ -141,7 +141,7 @@
                 <div>
                     <h1 class="font-bold text-xl tracking-tight leading-none">Fatura<span class="text-indigo-500">Flow</span></h1>
                     <p class="text-[11px] font-medium text-slate-400 mt-1">Análise de Cartão de Crédito</p>
-                    <p id="last-update-sidebar" class="text-[10px] font-medium text-emerald-500/90 mt-0.5">Último update: carregando...</p>
+                    <p id="last-update-sidebar" class="text-[10px] font-medium text-emerald-500/90 mt-0.5">Último update: 21/12/2026 às 22:03</p>
                 </div>
             </div>
             <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-200">
@@ -4389,6 +4389,99 @@ confirmSaveImportedInvoice = function () {
     oConfirmImport();
 };
 
+/* ---------- Validação das compras novas ---------- */
+const isReview = name => /validar/i.test(name || '');
+function reviewCategory() {
+    let c = state.categories.find(x => isReview(x.name));
+    if (!c) state.categories.push(c = { name: 'NOVA COMPRA VALIDAR', color: '#ef4444' });
+    return c.name;
+}
+const oLearn = learnMerchantRule;
+learnMerchantRule = function (desc, category, sub) { if (!isReview(category)) oLearn(desc, category, sub); };
+
+const STOP = new Set(['br', 'ltda', 'sa', 'me', 'eireli', 'com', 'de', 'da', 'do', 'dos', 'pag', 'mp', 'ec', 'sao', 'paulo']);
+const words = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z]+/).filter(w => w.length > 1 && !STOP.has(w));
+/* "KEETABR*59.012 MELLIS" -> intermediador "keetabr", loja "mellis" */
+function parts(desc) {
+    const d = String(desc || ''), i = d.indexOf('*');
+    const shop = words(i < 0 ? d : d.slice(i + 1));
+    return { via: i < 0 ? '' : words(d.slice(0, i)).join(''), shop: shop.length ? shop : words(d) };
+}
+function suggest(desc) {
+    const a = parts(desc), tiers = [[], [], []];
+    Object.values(state.invoices).forEach(inv => (inv.transactions || []).forEach(t => {
+        if (isReview(t.category) || String(t.id).startsWith('tx_prev_') || isAdjustmentTransaction(t)) return;
+        const b = parts(t.description);
+        if (a.shop.length && a.shop.join('') === b.shop.join('')) tiers[0].push(t);
+        else if (a.shop.some(w => w.length >= 4 && b.shop.includes(w))) tiers[1].push(t);
+        else if (a.via && a.via === b.via) tiers[2].push(t);
+    }));
+    const level = tiers.findIndex(x => x.length);
+    if (level >= 0) {
+        const votes = {};
+        tiers[level].forEach(t => { const k = JSON.stringify([t.category, t.subcategory || '']); votes[k] = (votes[k] || 0) + 1; });
+        const [key, n] = Object.entries(votes).sort((x, y) => y[1] - x[1])[0];
+        const [category, subcategory] = JSON.parse(key);
+        const why = ['mesma loja', 'nome parecido', 'mesmo aplicativo de pagamento'][level];
+        return { category, subcategory, why: `${why}: ${n} de ${tiers[level].length} compra(s)` };
+    }
+    const category = autoCategorize(desc);
+    return (isReview(category) || category === state.defaultCategory) ? null : { category, subcategory: '', why: 'palavra-chave, sem histórico' };
+}
+
+window.confirmSuggestion = function (id) {
+    const key = currentMonthKey;
+    const t = state.invoices[key]?.transactions.find(x => x.id === id);
+    const g = t && suggest(t.description);
+    if (!g) return;
+    updateTransactionCategory(key, id, g.category);
+    if (g.subcategory) updateTransactionSubcategory(key, id, g.subcategory);
+};
+const oMonthView = renderMonthView;
+renderMonthView = function (key) {
+    oMonthView(key);
+    let box = document.getElementById('review-pending');
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'review-pending';
+        const view = document.getElementById('view-month');
+        view.insertBefore(box, view.children[1]);
+    }
+    const list = (state.invoices[key]?.transactions || []).filter(t => isReview(t.category));
+    box.className = list.length ? 'bg-white dark:bg-surface-900 border border-rose-500/40 rounded-2xl p-4 space-y-2' : 'hidden';
+    box.innerHTML = list.length ? `<h3 class="font-bold text-sm">Compras para validar (${list.length})</h3>` + list.map(t => {
+        const g = suggest(t.description);
+        return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-surface-950 px-3 py-2 text-xs">
+            <div class="min-w-0"><p class="font-semibold break-words">${escapeHtml(t.description)} · ${formatBRL(t.amount)}</p>
+            <p class="text-slate-500">${g ? `Sugestão: <strong>${escapeHtml(g.category)}${g.subcategory ? ' › ' + escapeHtml(g.subcategory) : ''}</strong> (${escapeHtml(g.why)})` : 'Sem histórico: escolha a categoria na lista abaixo.'}</p></div>
+            ${g ? `<button data-id="${escapeHtml(t.id)}" onclick="confirmSuggestion(this.dataset.id)" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">Confirmar</button>` : ''}
+        </div>`;
+    }).join('') : '';
+};
+
+/* ---------- Destaque das linhas VERIFICAR / NOVA COMPRA VALIDAR ---------- */
+const style = document.createElement('style');
+style.textContent = `
+tr.needs-check, tr.needs-check:hover { background: #fde047 !important; }
+.dark tr.needs-check, .dark tr.needs-check:hover { background: #854d0e !important; }
+tr.needs-check td, tr.needs-check td span { color: #111827; }
+.dark tr.needs-check td, .dark tr.needs-check td span { color: #fff; }
+tr.needs-check td:first-child { box-shadow: inset 5px 0 0 #ea580c; }
+div.needs-check { background: #fef08a !important; border: 2px solid #ea580c !important; }
+.dark div.needs-check { background: #713f12 !important; }
+tr.needs-check select, div.needs-check select { background: #fff !important; color: #111827 !important; }`;
+document.head.appendChild(style);
+function highlight(...ids) {
+    ids.forEach(id => [...(document.getElementById(id)?.children || [])].forEach(row => {
+        const select = row.querySelector('select[aria-label^="Alterar categoria"]');
+        row.classList.toggle('needs-check', /validar|verificar/i.test(select?.value || ''));
+    }));
+}
+const oMonthTable = renderMonthTable;
+renderMonthTable = function () { oMonthTable(); highlight('transactions-table-body', 'transactions-mobile-list'); };
+const oAllView = renderAllTransactionsView;
+renderAllTransactionsView = function () { oAllView(); highlight('all-transactions-table-body', 'all-transactions-mobile-list'); };
+
 /* ---------- Entrada automática ---------- */
 function money(v) {
     if (typeof v === 'number') return v;
@@ -4456,21 +4549,22 @@ function applyInbox(content) {
             const bad = state.invoices[key]?.transactions.find(t => t.source && /^seu cart/i.test(t.description) && t.date === p.date && t.amount === p.amount);
             if (bad && !/^seu cart/i.test(p.desc)) {
                 bad.description = p.desc;
-                bad.category = autoCategorize(p.desc);
+                bad.category = reviewCategory();
                 fixed++;
             }
             return;
         }
         if (key <= last) return;
-        const category = autoCategorize(p.desc);
-        const recurring = isSubscriptionCategoryName(category);
+        const category = reviewCategory();
+        const guess = suggest(p.desc);
+        const recurring = isSubscriptionCategoryName(guess?.category);
         const parcel = !recurring && p.total > 1;
         const inv = ensurePreview(key);
         if (recurring) inv.transactions = inv.transactions.filter(t => isUserTx(t) || merchant(t) !== normalizeMerchantKey(p.desc));
         inv.transactions.push({
             id: 'tx_inbox_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
             source: 'inbox', date: p.date, description: p.desc, amount: p.amount, category,
-            subcategory: getLearnedRule(p.desc)?.subcategory || '',
+            subcategory: '',
             type: recurring ? 'Recorrente' : (p.amount < 0 ? 'Crédito' : (parcel ? 'Parcelado' : 'À vista')),
             installmentCurrent: parcel ? 1 : null, installmentTotal: parcel ? p.total : null,
             notes: 'WhatsApp'
@@ -4511,7 +4605,7 @@ function refresh() {
 }
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 5 * 60 * 1000);
-window.faturaflowInbox = { applyInbox, parseItem };
+window.faturaflowInbox = { applyInbox, parseItem, suggest };
 })();
     </script>
 </body>
