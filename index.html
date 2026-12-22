@@ -265,4 +265,1158 @@
                 </div>
                 <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                     <button type="button" onclick="openAddTransactionModal()" class="col-span-2 sm:col-span-1 sm:order-2 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Adicionar Lançamento</button>
-                    <button type="button" onclick="applyPreviousInvoiceCategories()" class="sm:order-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-500/10 hover:bg-amber-500
+                    <button type="button" onclick="applyPreviousInvoiceCategories()" class="sm:order-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center gap-1.5"><i data-lucide="scan-search" class="w-4 h-4"></i> Comparar anterior</button>
+                    <button type="button" onclick="deleteCurrentMonth()" class="sm:order-3 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 flex items-center justify-center gap-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i> Excluir Mês</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                <div class="col-span-2 sm:col-span-1 bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <span class="text-xs font-semibold uppercase text-slate-500 block">Total da Fatura</span>
+                    <p id="month-kpi-total" class="text-2xl font-bold mt-1">R$ 0,00</p>
+                </div>
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <span class="text-xs font-semibold uppercase text-slate-500 block">Lançamentos</span>
+                    <p id="month-kpi-count" class="text-2xl font-bold mt-1">0</p>
+                </div>
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <span class="text-xs font-semibold uppercase text-slate-500 block">Total Parcelado</span>
+                    <p id="month-kpi-installments" class="text-2xl font-bold mt-1 text-amber-500">R$ 0,00</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <h3 class="font-bold text-sm sm:text-base mb-1">Gastos por Categoria</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Distribuição deste mês</p>
+                    <div class="h-52 sm:h-56 relative flex items-center justify-center">
+                        <canvas id="chart-month-categories"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="font-bold text-sm sm:text-base mb-1">Gastos por Subcategoria</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Até 8 maiores, por valor</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="month-subcategory-category-total" class="rounded-full bg-indigo-500/10 px-2.5 py-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 whitespace-nowrap">R$ 0,00</span>
+                            <select id="month-subcategory-filter" onchange="renderMonthSubcategoryChart()" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                                <option value="all">Todas as categorias</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="h-56 relative">
+                        <canvas id="chart-month-subcategories"></canvas>
+                        <p id="month-subcategory-empty" class="hidden absolute inset-0 flex items-center justify-center text-sm text-slate-400">Sem dados de subcategoria para exibir.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase text-slate-500">Filtros</span>
+                    <button type="button" onclick="resetFilters()" class="text-xs font-medium text-indigo-500 hover:underline">Limpar filtros</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div class="flex items-center gap-2 sm:block">
+                        <input type="text" id="filter-search" oninput="renderMonthTable()" placeholder="Buscar estabelecimento, categoria ou nota..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                        <button type="button" onclick="toggleMobileFilters('month')" class="sm:hidden shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-surface-800 border border-slate-200 dark:border-slate-700">Filtros</button>
+                    </div>
+                    <div id="month-advanced-filters" class="hidden sm:contents">
+                        <select id="filter-category" onchange="populateMonthSubcategoryFilter(); renderMonthTable();" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                            <option value="all">Todas as categorias</option>
+                        </select>
+                        <select id="filter-subcategory" onchange="renderMonthTable()" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                            <option value="all">Todas as subcategorias</option>
+                        </select>
+                        <select id="filter-type" onchange="renderMonthTable()" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                            <option value="all">Todos os tipos</option>
+                            <option value="À vista">À vista</option>
+                            <option value="Recorrente">Recorrente</option>
+                            <option value="Parcelado">Parcelado</option>
+                            <option value="Fixo">Fixo</option>
+                            <option value="Variável">Variável</option>
+                        </select>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" step="0.01" id="filter-min" oninput="renderMonthTable()" placeholder="Mín" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                            <input type="number" step="0.01" id="filter-max" oninput="renderMonthTable()" placeholder="Máx" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 pt-1">
+                    <span>Exibindo <strong id="filter-result-count" class="text-slate-900 dark:text-white">0</strong></span>
+                    <span>Subtotal: <strong id="filter-result-total" class="text-indigo-500">R$ 0,00</strong></span>
+                </div>
+            </div>
+
+            <div id="transactions-mobile-list" class="md:hidden space-y-2.5"></div>
+
+            <div class="hidden md:block bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-surface-850 text-[11px] font-semibold uppercase text-slate-500">
+                                <th class="py-2.5 px-3 cursor-pointer" onclick="sortTransactions('date')">Data</th>
+                                <th class="py-2.5 px-3 text-center cursor-pointer" onclick="sortTransactions('weekday')">Dia</th>
+                                <th class="py-2.5 px-3 cursor-pointer" onclick="sortTransactions('description')">Descrição</th>
+                                <th class="py-2.5 px-3 text-center cursor-pointer" onclick="sortTransactions('category')">Categoria / Subcategoria</th>
+                                <th class="py-2.5 px-3 cursor-pointer" onclick="sortTransactions('type')">Tipo</th>
+                                <th class="py-2.5 px-3 text-right cursor-pointer" onclick="sortTransactions('amount')">Valor</th>
+                                <th class="py-2.5 px-3 text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactions-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 text-xs"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ALL TRANSACTIONS -->
+        <section id="view-transactions" class="hidden space-y-4 sm:space-y-6 fade-in">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl sm:text-3xl font-bold tracking-tight">Banco de Lançamentos</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Todas as faturas consolidadas.</p>
+                </div>
+                <button type="button" onclick="navigateTo('dashboard')" class="px-4 py-2 rounded-xl bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 text-sm font-medium">Voltar</button>
+            </div>
+
+            <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <input id="all-transactions-search" type="search" oninput="renderAllTransactionsView()" placeholder="Buscar estabelecimento..." class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                    <select id="all-transactions-month-filter" onchange="renderAllTransactionsView()" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                        <option value="">Todas as faturas</option>
+                    </select>
+                    <select id="all-transactions-category-filter" onchange="renderAllTransactionsView()" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                        <option value="">Todas as categorias</option>
+                    </select>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <span>Exibindo <strong id="all-transactions-count">0</strong> lançamentos</span>
+                    <span>Soma: <strong id="all-transactions-total" class="text-indigo-500">R$ 0,00</strong></span>
+                </div>
+                <div id="all-transactions-bulk-toolbar" class="hidden pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-end gap-2.5">
+                    <span class="mr-auto text-xs sm:text-sm text-slate-500"><strong id="all-transactions-selected-count">0</strong> selecionados</span>
+                    <select id="bulk-category" onchange="populateBulkSubcategories()" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                        <option value="">Categoria: Não alterar</option>
+                    </select>
+                    <select id="bulk-subcategory" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                        <option value="__bulk_keep__">Subcategoria: Não alterar</option>
+                        <option value="__bulk_clear__">Sem subcategoria</option>
+                    </select>
+                    <button type="button" onclick="applyBulkTransactionClassification()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white">Aplicar</button>
+                    <button type="button" onclick="clearAllTransactionSelection()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">Limpar</button>
+                </div>
+            </div>
+
+            <div id="all-transactions-mobile-list" class="md:hidden space-y-2.5"></div>
+
+            <div class="hidden md:block bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-surface-850 text-[11px] font-semibold uppercase text-slate-500">
+                                <th class="py-2.5 px-3 text-center"><input id="all-transactions-select-visible" type="checkbox" onchange="toggleAllVisibleTransactions(this.checked)"></th>
+                                <th class="py-2.5 px-3 cursor-pointer" onclick="sortAllTransactions('month')">Mês</th>
+                                <th class="py-2.5 px-3 cursor-pointer" onclick="sortAllTransactions('date')">Data</th>
+                                <th class="py-2.5 px-3 text-center cursor-pointer" onclick="sortAllTransactions('weekday')">Dia</th>
+                                <th class="py-2.5 px-3 cursor-pointer" onclick="sortAllTransactions('description')">Descrição</th>
+                                <th class="py-2.5 px-3 text-center cursor-pointer" onclick="sortAllTransactions('category')">Categoria / Subcategoria</th>
+                                <th class="py-2.5 px-3 cursor-pointer" onclick="sortAllTransactions('type')">Tipo</th>
+                                <th class="py-2.5 px-3 text-right cursor-pointer" onclick="sortAllTransactions('amount')">Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-transactions-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 text-xs"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Mobile Bottom Nav -->
+    <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-surface-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe">
+        <div class="grid grid-cols-5 items-center h-16 px-1">
+            <button type="button" onclick="navigateTo('dashboard')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-indigo-500"><i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Início</span></button>
+            <button type="button" onclick="navigateTo('transactions')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500"><i data-lucide="list" class="w-5 h-5"></i><span>Lançam.</span></button>
+            <button type="button" onclick="openImportModal()" class="flex flex-col items-center justify-center -mt-4"><span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg flex items-center justify-center"><i data-lucide="file-up" class="w-5 h-5"></i></span><span class="text-[10px] font-semibold text-indigo-500 mt-0.5">Importar</span></button>
+            <button type="button" onclick="openGithubSyncModal()" class="relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500"><span class="relative"><i data-lucide="github" class="w-5 h-5"></i><span id="github-sync-dot-nav" class="w-2 h-2 rounded-full bg-slate-400 absolute -top-0.5 -right-1"></span></span><span>Sync</span></button>
+            <button type="button" onclick="toggleSidebar()" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500"><i data-lucide="calendar-days" class="w-5 h-5"></i><span>Faturas</span></button>
+        </div>
+    </nav>
+
+    <!-- MODALS -->
+    <div id="modal-import" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-lg">Importar Fatura</h3>
+                <button type="button" onclick="closeModal('modal-import')" class="p-2 rounded-lg text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="import-step-1" class="p-5 space-y-4 overflow-y-auto">
+                <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl p-6 cursor-pointer">
+                    <i data-lucide="file-up" class="w-8 h-8 text-indigo-500 mb-1.5"></i>
+                    <span class="text-sm font-semibold">Selecionar PDF (em breve no deploy)</span>
+                    <input type="file" accept="application/pdf" onchange="processPDFFile(event.target.files?.[0])" class="hidden">
+                </label>
+                <textarea id="raw-text-input" rows="7" placeholder="Cole aqui as linhas da fatura (ex: 12/01 IFOOD 45,90)" class="w-full p-3 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700"></textarea>
+                <button type="button" onclick="parseManualText()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">Analisar Texto Colado</button>
+            </div>
+            <div id="import-step-2" class="hidden p-5 space-y-4 overflow-y-auto">
+                <div class="flex flex-wrap items-end justify-between gap-3 bg-slate-50 dark:bg-surface-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <div class="flex gap-2">
+                        <select id="review-month" class="px-3 py-2 rounded-lg text-sm bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-700">
+                            <option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option>
+                            <option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option>
+                            <option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option>
+                            <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+                        </select>
+                        <input type="number" id="review-year" value="2026" class="w-24 px-3 py-2 rounded-lg text-sm bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-700">
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-slate-500"><strong id="review-count">0</strong> itens</p>
+                        <p class="text-lg font-bold text-indigo-500" id="review-total">R$ 0,00</p>
+                        <input type="number" step="0.01" id="review-expected-total" oninput="onExpectedTotalInput()" placeholder="Total real (opcional)" class="mt-1 w-36 px-2 py-1 rounded text-xs bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-700 text-right">
+                    </div>
+                </div>
+                <div class="max-h-64 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+                    <table class="w-full text-left text-xs"><tbody id="review-table-body" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody></table>
+                </div>
+                <div class="flex justify-between">
+                    <button type="button" onclick="resetImportModal()" class="px-4 py-2 rounded-xl text-sm text-slate-500">Voltar</button>
+                    <button type="button" onclick="confirmSaveImportedInvoice()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white">Salvar Fatura</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-transaction" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-lg overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-lg">Lançamento</h3>
+                <button type="button" onclick="closeModal('modal-transaction')" class="p-2 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveTransactionForm(event)" class="p-5 space-y-3">
+                <input type="hidden" id="tx-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <input type="date" id="tx-date" required class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                    <input type="number" step="0.01" id="tx-amount" required placeholder="Valor (R$)" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                </div>
+                <input type="text" id="tx-desc" required placeholder="Descrição" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                <div class="grid grid-cols-2 gap-3">
+                    <select id="tx-category" onchange="populateTxSubcategories()" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700"></select>
+                    <select id="tx-subcategory" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700"></select>
+                </div>
+                <select id="tx-type" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                    <option value="À vista">À vista</option><option value="Recorrente">Recorrente</option><option value="Parcelado">Parcelado</option><option value="Fixo">Fixo</option><option value="Variável">Variável</option>
+                </select>
+                <input type="text" id="tx-notes" placeholder="Observações" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-transaction')" class="px-4 py-2 rounded-xl text-sm text-slate-500">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-categories" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-md overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-lg">Categorias</h3>
+                <button type="button" onclick="closeModal('modal-categories')" class="p-2 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-3">
+                <form onsubmit="addNewCategory(event)" class="flex gap-2">
+                    <input type="text" id="new-cat-name" required placeholder="Nova categoria" class="flex-1 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                    <input type="color" id="new-cat-color" value="#6366f1" class="w-10 h-10 rounded-lg bg-transparent">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Add</button>
+                </form>
+                <div id="categories-list" class="max-h-64 overflow-y-auto space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-subcategories" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-md overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-lg">Subcategorias</h3>
+                <button type="button" onclick="closeModal('modal-subcategories')" class="p-2 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-3">
+                <select id="manage-subcategory-category" onchange="renderSubcategoriesModal()" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700"></select>
+                <form onsubmit="addSubcategory(event)" class="flex gap-2">
+                    <input type="text" id="new-subcategory-name" required placeholder="Nova subcategoria" class="flex-1 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Add</button>
+                </form>
+                <div id="subcategories-list" class="max-h-64 overflow-y-auto space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-apikey" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-md overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-lg">Chave da IA</h3>
+                <button type="button" onclick="closeModal('modal-apikey')" class="p-2 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveApiKey(event)" class="p-5 space-y-3">
+                <input type="password" id="gemini-api-key-input" placeholder="AIza..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-apikey')" class="px-4 py-2 rounded-xl text-sm text-slate-500">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-github-sync" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-md overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-lg flex items-center gap-2"><i data-lucide="github" class="w-5 h-5"></i> Sincronizar GitHub Gist</h3>
+                <button type="button" onclick="closeModal('modal-github-sync')" class="p-2 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveGithubSyncConfig(event)" class="p-5 space-y-3">
+                <input type="password" id="github-token-input" placeholder="ghp_..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                <input type="text" id="github-gist-id-input" placeholder="ID ou URL do Gist" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700">
+                <p id="github-sync-status" class="text-[11px] text-slate-400"></p>
+                <div class="flex flex-wrap justify-between gap-2 pt-2">
+                    <div class="flex gap-2">
+                        <button type="button" onclick="pullFromGithubGist(true, true)" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-surface-800">Baixar</button>
+                        <button type="button" onclick="pushToGithubGist(true, true, true)" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-500">Enviar</button>
+                        <button type="button" onclick="syncWhatsAppInboxFromGist(true, true)" class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-500/15 text-indigo-500">Inbox WA</button>
+                    </div>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-20 left-3 right-3 sm:bottom-4 sm:left-auto sm:right-4 z-[110] flex flex-col gap-2 pointer-events-none sm:max-w-sm"></div>
+
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        const STORAGE_KEY = 'faturaflow_state_v1';
+        const GITHUB_TOKEN_KEY = 'faturaflow_github_token';
+        const GITHUB_GIST_KEY = 'faturaflow_github_gist_id';
+        const GITHUB_GIST_FILENAME = 'faturaflow_db.json';
+        const GITHUB_INBOX_FILENAME = 'faturaflow_inbox.json';
+        const DEFAULT_GIST_ID = '83bffe4d4fad815c6608f153a625e64b';
+        const INVOICE_CUTOFF_DAY = 12;
+
+        const DEFAULT_CATEGORIES = [
+            { name: 'Alimentação', color: '#f97316' }, { name: 'Transporte', color: '#3b82f6' },
+            { name: 'Assinaturas', color: '#a855f7' }, { name: 'Compras', color: '#ec4899' },
+            { name: 'Saúde', color: '#10b981' }, { name: 'Lazer', color: '#eab308' },
+            { name: 'Educação', color: '#06b6d4' }, { name: 'Moradia', color: '#64748b' },
+            { name: 'Viagem', color: '#14b8a6' }, { name: 'Outros', color: '#6366f1' },
+        ];
+        const MONTH_NAMES = {
+            '01': 'Janeiro', '02': 'Fevereiro', '03': 'Março', '04': 'Abril',
+            '05': 'Maio', '06': 'Junho', '07': 'Julho', '08': 'Agosto',
+            '09': 'Setembro', '10': 'Outubro', '11': 'Novembro', '12': 'Dezembro'
+        };
+
+        let state = {
+            theme: 'dark', categories: [...DEFAULT_CATEGORIES], defaultCategory: 'Outros',
+            invoices: {}, merchantRules: {}, subcategories: {}, processedInboxIds: [],
+            cutoffDay: INVOICE_CUTOFF_DAY, lastUpdatedAt: null
+        };
+        let currentView = 'dashboard', currentMonthKey = null, pendingImportTransactions = [];
+        let sortConfig = { key: 'date', dir: 'asc' };
+        let allSortConfig = { key: 'month', dir: 'desc' };
+        let selectedAllKeys = new Set();
+        let chartInstances = { evolution: null, overallCategories: null, projection: null, monthCategories: null, monthSubcategories: null };
+        let githubPushTimer = null;
+
+        function formatBRL(v) { return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+        function formatDateBR(d) { if (!d || !d.includes('-')) return d || '-'; const [y, m, day] = d.split('-'); return `${day}/${m}/${y}`; }
+        function getWeekdayAbbreviation(d) {
+            const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (!m) return '-';
+            return ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'][new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay()];
+        }
+        function escapeHtml(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function getSortedCategories() { return [...(state.categories || [])].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })); }
+        function getCategoryColor(name) { return (state.categories || []).find(c => c.name === name)?.color || '#6366f1'; }
+        function isSubscriptionCategory(name) { return /assinatur/i.test(String(name || '')); }
+        function normalizeMerchantKey(desc) { return String(desc || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '').trim(); }
+        function getLearnedRule(desc) { const k = normalizeMerchantKey(desc); return k ? (state.merchantRules?.[k] || null) : null; }
+        function learnMerchantRule(desc, category, subcategory = '') {
+            const k = normalizeMerchantKey(desc);
+            if (k.length >= 3 && category) state.merchantRules[k] = { category, subcategory: String(subcategory || '').trim() };
+        }
+        function autoCategorize(desc) {
+            const learned = getLearnedRule(desc);
+            if (learned?.category) return learned.category;
+            const d = String(desc || '').toLowerCase();
+            if (/ifood|rappi|restaurante|padaria|mercado|supermercado|cafe/i.test(d)) return 'Alimentação';
+            if (/uber|99|posto|pedagio|metro/i.test(d)) return 'Transporte';
+            if (/netflix|spotify|amazon prime|disney|assinatura|youtube/i.test(d)) return 'Assinaturas';
+            if (/farmacia|drogasil|clinica|hospital/i.test(d)) return 'Saúde';
+            return state.defaultCategory || 'Outros';
+        }
+        function getSubcategoryList(cat) {
+            if (!state.subcategories || typeof state.subcategories !== 'object') state.subcategories = {};
+            if (!Array.isArray(state.subcategories[cat])) state.subcategories[cat] = [];
+            return state.subcategories[cat];
+        }
+        function registerSubcategory(cat, sub) {
+            const name = String(sub || '').trim();
+            if (!cat || !name) return;
+            const list = getSubcategoryList(cat);
+            if (!list.some(x => String(x).toLowerCase() === name.toLowerCase())) list.push(name);
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container'); if (!c) return;
+            const el = document.createElement('div');
+            el.className = `${type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-800'} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium pointer-events-auto fade-in`;
+            el.textContent = msg; c.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3500);
+        }
+
+        function updateLastUpdateLabels() {
+            const formatted = state.lastUpdatedAt ? new Date(state.lastUpdatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'sem registro';
+            const side = document.getElementById('last-update-sidebar');
+            const dash = document.getElementById('last-update-dashboard');
+            if (side) side.textContent = `Último update: ${formatted}`;
+            if (dash) dash.textContent = `Corte dia ${state.cutoffDay || INVOICE_CUTOFF_DAY} • Último update: ${formatted}`;
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    state = {
+                        ...state,
+                        ...p,
+                        categories: Array.isArray(p.categories) && p.categories.length ? p.categories : [...DEFAULT_CATEGORIES],
+                        invoices: p.invoices && typeof p.invoices === 'object' ? p.invoices : {},
+                        merchantRules: p.merchantRules && typeof p.merchantRules === 'object' ? p.merchantRules : {},
+                        subcategories: p.subcategories && typeof p.subcategories === 'object' && !Array.isArray(p.subcategories) ? p.subcategories : {},
+                        processedInboxIds: Array.isArray(p.processedInboxIds) ? p.processedInboxIds : [],
+                        cutoffDay: Number(p.cutoffDay) || INVOICE_CUTOFF_DAY
+                    };
+                }
+            } catch {}
+            updateLastUpdateLabels();
+        }
+
+        function saveState(allowEmptyPush = false) {
+            state.lastUpdatedAt = new Date().toISOString();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            updateLastUpdateLabels();
+            scheduleGithubPush(allowEmptyPush);
+        }
+
+        function normalizeGistId(raw) {
+            const t = String(raw || '').trim().replace(/\/+$/, '');
+            const m = t.match(/gist\.github\.com\/(?:[^/]+\/)?([a-f0-9]+)/i);
+            return m ? m[1] : t.split('/').pop().split('?')[0].trim();
+        }
+        function getGithubConfig() {
+            return { token: (localStorage.getItem(GITHUB_TOKEN_KEY) || '').trim(), gistId: normalizeGistId(localStorage.getItem(GITHUB_GIST_KEY) || DEFAULT_GIST_ID) };
+        }
+        function getActiveGithubConfig(useFormValues = false) {
+            if (useFormValues) {
+                const t = (document.getElementById('github-token-input')?.value || '').trim();
+                const g = normalizeGistId(document.getElementById('github-gist-id-input')?.value || '');
+                if (t && g) return { token: t, gistId: g };
+            }
+            return getGithubConfig();
+        }
+        function formatGithubHttpError(s) {
+            return s === 401 ? 'Token inválido/expirado.' : s === 403 ? 'Sem permissão gist ou limite da API.' : s === 404 ? 'Gist não encontrado.' : `Erro HTTP ${s}.`;
+        }
+        function setGithubSyncStatus(msg) { const el = document.getElementById('github-sync-status'); if (el) el.textContent = msg; }
+        function updateGithubSyncDot(status = null) {
+            const { token, gistId } = getGithubConfig();
+            const color = !(token && gistId) ? 'bg-slate-400' : status === 'error' ? 'bg-rose-500' : 'bg-emerald-500';
+            ['github-sync-dot', 'github-sync-dot-mobile', 'github-sync-dot-nav'].forEach(id => {
+                const d = document.getElementById(id); if (!d) return;
+                d.className = d.className.replace(/bg-(slate|emerald|rose)-500/, color);
+            });
+        }
+        function openGithubSyncModal() {
+            const { token, gistId } = getGithubConfig();
+            document.getElementById('github-token-input').value = token;
+            document.getElementById('github-gist-id-input').value = gistId;
+            setGithubSyncStatus(`${Object.keys(state.invoices).length} fatura(s) carregada(s).`);
+            openModal('modal-github-sync');
+        }
+        async function saveGithubSyncConfig(e) {
+            e.preventDefault();
+            const token = (document.getElementById('github-token-input').value || '').trim();
+            const gistId = normalizeGistId(document.getElementById('github-gist-id-input').value);
+            if (!token || !gistId) { showToast('Preencha Token e Gist ID.', 'error'); return; }
+            localStorage.setItem(GITHUB_TOKEN_KEY, token); localStorage.setItem(GITHUB_GIST_KEY, gistId);
+            await pullFromGithubGist(true, false);
+            await syncWhatsAppInboxFromGist(true, false);
+            closeModal('modal-github-sync');
+        }
+        function scheduleGithubPush(allowEmptyPush = false) {
+            const { token, gistId } = getGithubConfig();
+            if (!token || !gistId || (!allowEmptyPush && !Object.keys(state.invoices).length)) return;
+            clearTimeout(githubPushTimer);
+            githubPushTimer = setTimeout(() => pushToGithubGist(false, false, allowEmptyPush), 600);
+        }
+        async function pushToGithubGist(notify = false, useFormValues = false, allowEmptyPush = false) {
+            const { token, gistId } = getActiveGithubConfig(useFormValues);
+            if (!token || !gistId || (!Object.keys(state.invoices).length && !allowEmptyPush)) return false;
+            try {
+                const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+                    method: 'PATCH',
+                    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ files: { [GITHUB_GIST_FILENAME]: { content: JSON.stringify(state, null, 2) } } })
+                });
+                if (!res.ok) throw new Error(formatGithubHttpError(res.status));
+                updateGithubSyncDot('ok'); setGithubSyncStatus('Enviado ao Gist.');
+                if (notify) showToast('Enviado ao GitHub Gist!', 'success');
+                return true;
+            } catch (e) { updateGithubSyncDot('error'); if (notify) showToast(e.message, 'error'); return false; }
+        }
+        async function pullFromGithubGist(notify = false, useFormValues = false) {
+            const { token, gistId } = getActiveGithubConfig(useFormValues);
+            if (!token || !gistId) return false;
+            try {
+                const res = await fetch(`https://api.github.com/gists/${gistId}`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } });
+                if (!res.ok) throw new Error(formatGithubHttpError(res.status));
+                const data = await res.json();
+                const file = data.files?.[GITHUB_GIST_FILENAME];
+                if (!file?.content) return false;
+                const parsed = JSON.parse(file.content);
+                if (parsed?.invoices && Object.keys(parsed.invoices).length) {
+                    state = {
+                        ...state,
+                        ...parsed,
+                        categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : state.categories,
+                        subcategories: parsed.subcategories && typeof parsed.subcategories === 'object' && !Array.isArray(parsed.subcategories) ? parsed.subcategories : state.subcategories,
+                        merchantRules: parsed.merchantRules && typeof parsed.merchantRules === 'object' ? parsed.merchantRules : state.merchantRules,
+                        processedInboxIds: Array.isArray(parsed.processedInboxIds) ? parsed.processedInboxIds : state.processedInboxIds,
+                        cutoffDay: Number(parsed.cutoffDay) || INVOICE_CUTOFF_DAY
+                    };
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                    updateLastUpdateLabels(); applyTheme(); renderSidebar();
+                    if (currentView === 'dashboard') renderDashboard();
+                    else if (currentView === 'month' && currentMonthKey && state.invoices[currentMonthKey]) renderMonthView(currentMonthKey);
+                    else if (currentView === 'transactions') renderAllTransactionsView();
+                    updateGithubSyncDot('ok');
+                    if (notify) showToast('Faturas baixadas do Gist!', 'success');
+                }
+                return true;
+            } catch (e) { updateGithubSyncDot('error'); if (notify) showToast(e.message, 'error'); return false; }
+        }
+
+        function addMonthsToKey(year, month, delta) {
+            const total = (Number(year) * 12) + (Number(month) - 1) + Number(delta);
+            return `${String(Math.floor(total / 12)).padStart(4, '0')}-${String((total % 12) + 1).padStart(2, '0')}`;
+        }
+        function resolveTargetPreviewMonthKey(itemDate) {
+            const m = String(itemDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            const now = new Date();
+            const y = m ? Number(m[1]) : now.getFullYear();
+            const mo = m ? Number(m[2]) : (now.getMonth() + 1);
+            const d = m ? Number(m[3]) : now.getDate();
+            let key = addMonthsToKey(y, mo, d > (Number(state.cutoffDay) || INVOICE_CUTOFF_DAY) ? 1 : 0);
+            let guard = 0;
+            while (state.invoices[key] && state.invoices[key].isPreview === false && guard < 12) {
+                const [yy, mm] = key.split('-');
+                key = addMonthsToKey(yy, mm, 1);
+                guard++;
+            }
+            return key;
+        }
+        function isNoiseWhatsAppItem(item) {
+            const amount = Number(item?.amount) || 0;
+            const rawText = String(item?.rawText || '').trim();
+            return !rawText || amount <= 0 || /que bom falar com voc[eê]|por aqui voc[eê] pode fazer consultas|tirar d[úu]vidas/i.test(rawText);
+        }
+        async function syncWhatsAppInboxFromGist(notify = false, useFormValues = false) {
+            const { token, gistId } = getActiveGithubConfig(useFormValues);
+            if (!token || !gistId) return 0;
+            try {
+                const res = await fetch(`https://api.github.com/gists/${gistId}`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } });
+                if (!res.ok) throw new Error(formatGithubHttpError(res.status));
+                const data = await res.json();
+                const inboxFile = data.files?.[GITHUB_INBOX_FILENAME];
+                if (!inboxFile?.content) return 0;
+                const items = Array.isArray(JSON.parse(inboxFile.content).items) ? JSON.parse(inboxFile.content).items : [];
+                const processed = new Set(state.processedInboxIds || []);
+                let imported = 0;
+                for (const item of items) {
+                    const id = String(item?.id || '').trim();
+                    if (!id || processed.has(id)) continue;
+                    processed.add(id);
+                    if (isNoiseWhatsAppItem(item)) continue;
+                    const desc = String(item.description || item.rawText || 'Compra via WhatsApp').trim().slice(0, 120);
+                    const learned = getLearnedRule(desc);
+                    const category = learned?.category || autoCategorize(desc);
+                    const subcategory = learned?.subcategory || '';
+                    const txDate = /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || '')) ? item.date : new Date().toISOString().slice(0, 10);
+                    const targetKey = resolveTargetPreviewMonthKey(txDate);
+                    const [year, month] = targetKey.split('-');
+                    if (!state.invoices[targetKey]) state.invoices[targetKey] = { key: targetKey, month, year, isPreview: true, transactions: [] };
+                    const inv = state.invoices[targetKey];
+                    if ((inv.transactions || []).some(t => t.inboxId === id)) continue;
+                    inv.transactions.unshift({
+                        id: 'tx_wa_' + id, inboxId: id, date: txDate, description: desc,
+                        amount: Number(item.amount) || 0, category, subcategory,
+                        type: isSubscriptionCategory(category) ? 'Recorrente' : 'À vista',
+                        notes: `WhatsApp (corte dia ${state.cutoffDay || INVOICE_CUTOFF_DAY})`
+                    });
+                    imported++;
+                }
+                state.processedInboxIds = [...processed];
+                if (imported > 0) {
+                    saveState(); renderSidebar();
+                    if (currentView === 'dashboard') renderDashboard();
+                    else if (currentView === 'month' && currentMonthKey && state.invoices[currentMonthKey]) renderMonthView(currentMonthKey);
+                    else if (currentView === 'transactions') renderAllTransactionsView();
+                    if (notify) showToast(`${imported} compra(s) do WhatsApp importada(s)!`, 'success');
+                } else if (notify) showToast('Nenhuma compra nova na inbox do WhatsApp.', 'info');
+                return imported;
+            } catch (e) { if (notify) showToast(e.message, 'error'); return 0; }
+        }
+
+        function applyTheme() {
+            const dark = state.theme === 'dark';
+            document.documentElement.classList.toggle('dark', dark);
+            document.getElementById('theme-icon')?.setAttribute('data-lucide', dark ? 'sun' : 'moon');
+            const lbl = document.getElementById('theme-label'); if (lbl) lbl.textContent = dark ? 'Modo Claro' : 'Modo Escuro';
+            if (window.lucide) lucide.createIcons();
+        }
+        function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); navigateTo(currentView, currentMonthKey); }
+        function toggleSidebar() { document.getElementById('sidebar')?.classList.toggle('-translate-x-full'); document.getElementById('sidebar-backdrop')?.classList.toggle('hidden'); }
+        function openModal(id) { const el = document.getElementById(id); el?.classList.remove('hidden'); el?.classList.add('flex'); if (window.lucide) lucide.createIcons(); }
+        function closeModal(id) { const el = document.getElementById(id); el?.classList.add('hidden'); el?.classList.remove('flex'); }
+        function openCategoriesModal() { renderCategoriesModal(); openModal('modal-categories'); }
+        function openApiKeyModal() { document.getElementById('gemini-api-key-input').value = localStorage.getItem('faturaflow_gemini_key') || ''; openModal('modal-apikey'); }
+        function saveApiKey(e) { e.preventDefault(); localStorage.setItem('faturaflow_gemini_key', (document.getElementById('gemini-api-key-input').value || '').trim()); closeModal('modal-apikey'); showToast('Chave salva!', 'success'); }
+
+        function renderCategoriesModal() {
+            document.getElementById('categories-list').innerHTML = state.categories.map((c, i) => `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-800">
+                    <span class="flex items-center gap-2 text-sm"><span class="w-3 h-3 rounded-full" style="background:${c.color}"></span>${escapeHtml(c.name)}</span>
+                    ${c.name === state.defaultCategory ? '<span class="text-[11px] text-slate-400">Padrão</span>' : `<button type="button" onclick="deleteCategory(${i})" class="text-rose-500 text-xs">✕</button>`}
+                </div>`).join('');
+        }
+        function addNewCategory(e) {
+            e.preventDefault();
+            const n = document.getElementById('new-cat-name').value.trim();
+            const col = document.getElementById('new-cat-color').value;
+            if (!n || state.categories.some(c => c.name.toLowerCase() === n.toLowerCase())) return;
+            state.categories.push({ name: n, color: col }); saveState();
+            document.getElementById('new-cat-name').value = ''; renderCategoriesModal();
+        }
+        function deleteCategory(i) {
+            const c = state.categories[i]; if (!c || c.name === state.defaultCategory) return;
+            Object.values(state.invoices).forEach(inv => (inv.transactions || []).forEach(t => { if (t.category === c.name) t.category = state.defaultCategory; }));
+            state.categories.splice(i, 1); saveState(); renderCategoriesModal();
+        }
+
+        function openSubcategoriesModal(preferred = '') {
+            const s = document.getElementById('manage-subcategory-category');
+            s.innerHTML = getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+            if (preferred && state.categories.some(c => c.name === preferred)) s.value = preferred;
+            renderSubcategoriesModal(); openModal('modal-subcategories');
+        }
+        function renderSubcategoriesModal() {
+            const cat = document.getElementById('manage-subcategory-category').value;
+            const list = getSubcategoryList(cat);
+            document.getElementById('subcategories-list').innerHTML = list.length ? list.map((sub, i) => `
+                <div class="flex justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-surface-950 text-xs">
+                    <span>${escapeHtml(sub)}</span>
+                    <button type="button" onclick="getSubcategoryList('${escapeHtml(cat)}').splice(${i},1);saveState();renderSubcategoriesModal();" class="text-rose-500">✕</button>
+                </div>`).join('') : '<p class="text-xs text-slate-400 text-center py-2">Sem subcategorias.</p>';
+        }
+        function addSubcategory(e) {
+            e.preventDefault();
+            const cat = document.getElementById('manage-subcategory-category').value;
+            const n = document.getElementById('new-subcategory-name').value.trim();
+            if (!n) return;
+            registerSubcategory(cat, n); saveState();
+            document.getElementById('new-subcategory-name').value = ''; renderSubcategoriesModal();
+        }
+
+        function openImportModal() { resetImportModal(); openModal('modal-import'); }
+        function resetImportModal() { document.getElementById('import-step-1').classList.remove('hidden'); document.getElementById('import-step-2').classList.add('hidden'); pendingImportTransactions = []; }
+        function processPDFFile() { showToast('Use "Colar Texto" ou o Sync WhatsApp; leitura de PDF requer chave Gemini configurada.', 'info'); }
+        function onExpectedTotalInput() {}
+        function adjustRemainingDifference() {}
+        function applyPreviousInvoiceCategories() { showToast('Regras aprendidas já são aplicadas automaticamente nas importações.', 'info'); }
+        function toggleMobileFilters() { document.getElementById('month-advanced-filters')?.classList.toggle('hidden'); }
+
+        function parseManualText() {
+            const lines = (document.getElementById('raw-text-input').value || '').split('\n').map(l => l.trim()).filter(Boolean);
+            const txs = lines.map((line, i) => {
+                const m = line.match(/(\d{2}\/\d{2})?\s*(.*?)\s*R?\$?\s*([\d.]+,\d{2})/);
+                if (!m) return null;
+                const amount = parseFloat(m[3].replace(/\./g, '').replace(',', '.'));
+                const desc = (m[2] || line).trim();
+                const learned = getLearnedRule(desc);
+                const cat = learned?.category || autoCategorize(desc);
+                return { id: 'tx_m_' + Date.now() + '_' + i, date: '2026-12-21', description: desc, amount, category: cat, subcategory: learned?.subcategory || '', type: isSubscriptionCategory(cat) ? 'Recorrente' : 'À vista', notes: '' };
+            }).filter(Boolean);
+            if (!txs.length) { showToast('Nenhuma linha reconhecida.', 'error'); return; }
+            pendingImportTransactions = txs;
+            document.getElementById('import-step-1').classList.add('hidden'); document.getElementById('import-step-2').classList.remove('hidden');
+            renderReviewTable();
+        }
+        function renderReviewTable() {
+            document.getElementById('review-count').textContent = pendingImportTransactions.length;
+            document.getElementById('review-total').textContent = formatBRL(pendingImportTransactions.reduce((s, t) => s + t.amount, 0));
+            document.getElementById('review-table-body').innerHTML = pendingImportTransactions.map((t, i) => `
+                <tr><td class="py-1.5 px-2.5">${formatDateBR(t.date)}</td><td class="py-1.5 px-2.5">${escapeHtml(t.description)}</td><td class="py-1.5 px-2.5">${escapeHtml(t.category)}</td><td class="py-1.5 px-2.5 text-right font-semibold">${formatBRL(t.amount)}</td><td class="py-1.5 px-2 text-center"><button type="button" onclick="pendingImportTransactions.splice(${i},1);renderReviewTable();" class="text-rose-500">✕</button></td></tr>`).join('');
+        }
+        function confirmSaveImportedInvoice() {
+            if (!pendingImportTransactions.length) return;
+            const month = document.getElementById('review-month').value, year = String(document.getElementById('review-year').value || '2026'), key = `${year}-${month}`;
+            state.invoices[key] = { key, month, year, isPreview: false, transactions: [...pendingImportTransactions] };
+            saveState(); closeModal('modal-import'); navigateTo('month', key); renderSidebar(); showToast('Fatura salva!', 'success');
+        }
+        function createNextMonthPreview() { showToast('Prévias do WhatsApp usam o corte dia 12 automaticamente.', 'info'); }
+        function loadSampleInvoice() {
+            state.invoices['2026-11'] = {
+                key: '2026-11', month: '11', year: '2026', isPreview: false,
+                transactions: [
+                    { id: 's1', date: '2026-11-04', description: 'IFOOD *RESTAURANTE', amount: 89.90, category: 'Alimentação', subcategory: 'Delivery', type: 'À vista', notes: '' },
+                    { id: 's2', date: '2026-11-08', description: 'NETFLIX.COM', amount: 55.90, category: 'Assinaturas', subcategory: 'Streaming', type: 'Recorrente', notes: '' }
+                ]
+            };
+            saveState(); renderSidebar(); renderDashboard();
+        }
+
+        function navigateTo(view, monthKey = null) {
+            currentView = view; currentMonthKey = view === 'month' ? monthKey : null;
+            document.getElementById('view-dashboard').classList.toggle('hidden', view !== 'dashboard');
+            document.getElementById('view-month').classList.toggle('hidden', view !== 'month');
+            document.getElementById('view-transactions').classList.toggle('hidden', view !== 'transactions');
+            if (view === 'dashboard') renderDashboard();
+            else if (view === 'month' && monthKey && state.invoices[monthKey]) renderMonthView(monthKey);
+            else if (view === 'transactions') renderAllTransactionsView();
+            renderSidebar();
+        }
+
+        function renderSidebar() {
+            const keys = Object.keys(state.invoices).sort();
+            document.getElementById('sidebar-month-count').textContent = keys.length;
+            const list = document.getElementById('sidebar-months-list');
+            if (!keys.length) { list.innerHTML = '<p class="px-3 py-2 text-xs text-slate-400">Nenhuma fatura ainda.</p>'; return; }
+            list.innerHTML = keys.map(k => {
+                const inv = state.invoices[k]; const total = (inv.transactions || []).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+                return `<button type="button" onclick="navigateTo('month','${k}')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm ${currentView === 'month' && currentMonthKey === k ? 'bg-indigo-500/10 text-indigo-500 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-surface-800'}"><span>${MONTH_NAMES[inv.month] || inv.month} ${inv.year}</span><span class="text-xs">${formatBRL(total)}</span></button>`;
+            }).join('');
+        }
+
+        function renderDashboard() {
+            const keys = Object.keys(state.invoices).sort();
+            document.getElementById('dashboard-empty')?.classList.toggle('hidden', keys.length > 0);
+            document.getElementById('dashboard-content')?.classList.toggle('hidden', keys.length === 0);
+            if (!keys.length) return;
+
+            const catTotals = {}; let grandTotal = 0, futureInst = 0, recurringMonthly = 0;
+            const monthly = keys.map(k => {
+                const inv = state.invoices[k];
+                const txs = inv.transactions || [];
+                const total = txs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+                grandTotal += total;
+                txs.forEach(t => {
+                    if (t.amount > 0) catTotals[t.category || 'Outros'] = (catTotals[t.category || 'Outros'] || 0) + Number(t.amount);
+                    if (t.type === 'Parcelado' && t.installmentCurrent && t.installmentTotal && t.installmentTotal > t.installmentCurrent) {
+                        futureInst += Number(t.amount) * (Number(t.installmentTotal) - Number(t.installmentCurrent));
+                    }
+                });
+                return { label: `${(MONTH_NAMES[inv.month] || inv.month).slice(0, 3)}/${String(inv.year).slice(-2)}`, total };
+            });
+
+            const lastInv = state.invoices[keys[keys.length - 1]];
+            (lastInv?.transactions || []).forEach(t => {
+                if (t.type === 'Recorrente' || isSubscriptionCategory(t.category)) recurringMonthly += Number(t.amount) || 0;
+            });
+
+            const topCat = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+            document.getElementById('kpi-total-period').textContent = formatBRL(grandTotal);
+            document.getElementById('kpi-months-sub').textContent = `${keys.length} fatura(s)`;
+            document.getElementById('kpi-monthly-avg').textContent = formatBRL(grandTotal / keys.length);
+            document.getElementById('kpi-top-cat').textContent = topCat ? topCat[0] : '-';
+            document.getElementById('kpi-top-cat-val').textContent = topCat ? formatBRL(topCat[1]) : 'R$ 0,00';
+            document.getElementById('kpi-future-installments').textContent = formatBRL(futureInst);
+
+            if (chartInstances.evolution) chartInstances.evolution.destroy();
+            chartInstances.evolution = new Chart(document.getElementById('chart-monthly-evolution'), {
+                type: 'bar',
+                data: { labels: monthly.map(m => m.label), datasets: [{ data: monthly.map(m => m.total), backgroundColor: '#6366f1', borderRadius: 8 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            if (chartInstances.overallCategories) chartInstances.overallCategories.destroy();
+            const sc = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+            chartInstances.overallCategories = new Chart(document.getElementById('chart-overall-categories'), {
+                type: 'doughnut',
+                data: { labels: sc.map(c => c[0]), datasets: [{ data: sc.map(c => c[1]), backgroundColor: sc.map(c => getCategoryColor(c[0])), borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+            document.getElementById('overall-category-legend').innerHTML = sc.map(([n, v]) => `
+                <div class="flex items-center justify-between gap-2">
+                    <span class="flex items-center gap-2 truncate"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getCategoryColor(n)}"></span>${escapeHtml(n)}</span>
+                    <span class="font-semibold">${formatBRL(v)}</span>
+                </div>`).join('');
+
+            if (chartInstances.projection) chartInstances.projection.destroy();
+            const [ly, lm] = keys[keys.length - 1].split('-');
+            const projLabels = Array.from({ length: 6 }, (_, i) => addMonthsToKey(ly, lm, i + 1));
+            const projVals = projLabels.map(() => recurringMonthly);
+            chartInstances.projection = new Chart(document.getElementById('chart-projection'), {
+                type: 'line',
+                data: { labels: projLabels, datasets: [{ label: 'Recorrentes estimadas', data: projVals, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.15)', fill: true, tension: 0.3 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            document.getElementById('dashboard-months-grid').innerHTML = keys.map(k => {
+                const inv = state.invoices[k]; const total = (inv.transactions || []).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+                return `<button type="button" onclick="navigateTo('month','${k}')" class="w-full text-left bg-white dark:bg-surface-900 border ${inv.isPreview ? 'border-amber-400/60 border-dashed' : 'border-rose-400/50'} rounded-2xl p-4">
+                    <div class="flex justify-between mb-1"><span class="font-bold">${MONTH_NAMES[inv.month] || inv.month} ${inv.year}</span><span class="text-[10px] font-bold uppercase ${inv.isPreview ? 'text-amber-500' : 'text-rose-500'}">${inv.isPreview ? 'Prévia' : 'Fechada'}</span></div>
+                    <p class="text-xl font-bold">${formatBRL(total)}</p></button>`;
+            }).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function populateMonthFilters(inv) {
+            const catSel = document.getElementById('filter-category');
+            const subCatChartSel = document.getElementById('month-subcategory-filter');
+            const prevCat = catSel.value || 'all';
+            const prevChartCat = subCatChartSel.value || 'all';
+
+            const opts = `<option value="all">Todas as categorias</option>` + getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+            catSel.innerHTML = opts;
+            catSel.value = [...catSel.options].some(o => o.value === prevCat) ? prevCat : 'all';
+
+            subCatChartSel.innerHTML = opts;
+            subCatChartSel.value = [...subCatChartSel.options].some(o => o.value === prevChartCat) ? prevChartCat : 'all';
+
+            populateMonthSubcategoryFilter(inv);
+        }
+
+        function populateMonthSubcategoryFilter(inv = state.invoices[currentMonthKey]) {
+            const cat = document.getElementById('filter-category').value;
+            const subSel = document.getElementById('filter-subcategory');
+            const prev = subSel.value || 'all';
+            const set = new Set();
+            if (cat && cat !== 'all') getSubcategoryList(cat).forEach(s => set.add(s));
+            (inv?.transactions || []).forEach(t => {
+                if (t.subcategory && (cat === 'all' || t.category === cat)) set.add(t.subcategory);
+            });
+            subSel.innerHTML = `<option value="all">Todas as subcategorias</option>` + [...set].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+            subSel.value = [...subSel.options].some(o => o.value === prev) ? prev : 'all';
+        }
+
+        function renderMonthCharts(inv) {
+            const txs = inv.transactions || [];
+            const catTotals = {};
+            let instTotal = 0;
+            txs.forEach(t => {
+                const amt = Number(t.amount) || 0;
+                if (amt > 0) catTotals[t.category || 'Outros'] = (catTotals[t.category || 'Outros'] || 0) + amt;
+                if (t.type === 'Parcelado') instTotal += amt;
+            });
+            document.getElementById('month-kpi-installments').textContent = formatBRL(instTotal);
+
+            if (chartInstances.monthCategories) chartInstances.monthCategories.destroy();
+            const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+            chartInstances.monthCategories = new Chart(document.getElementById('chart-month-categories'), {
+                type: 'doughnut',
+                data: { labels: entries.map(e => e[0]), datasets: [{ data: entries.map(e => e[1]), backgroundColor: entries.map(e => getCategoryColor(e[0])), borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            renderMonthSubcategoryChart(inv);
+        }
+
+        function renderMonthSubcategoryChart(inv = state.invoices[currentMonthKey]) {
+            if (!inv) return;
+            const filterCat = document.getElementById('month-subcategory-filter').value;
+            const txs = (inv.transactions || []).filter(t => filterCat === 'all' || t.category === filterCat);
+            const totalCat = txs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            document.getElementById('month-subcategory-category-total').textContent = formatBRL(totalCat);
+
+            const subTotals = {};
+            txs.forEach(t => {
+                const label = t.subcategory || 'Sem subcategoria';
+                subTotals[label] = (subTotals[label] || 0) + (Number(t.amount) || 0);
+            });
+            const entries = Object.entries(subTotals).sort((a, b) => b[1] - a[1]).slice(0, 8);
+            const emptyEl = document.getElementById('month-subcategory-empty');
+            emptyEl.classList.toggle('hidden', entries.length > 0);
+
+            if (chartInstances.monthSubcategories) chartInstances.monthSubcategories.destroy();
+            chartInstances.monthSubcategories = new Chart(document.getElementById('chart-month-subcategories'), {
+                type: 'bar',
+                data: { labels: entries.map(e => e[0]), datasets: [{ data: entries.map(e => e[1]), backgroundColor: '#818cf8', borderRadius: 6 }] },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function renderMonthView(monthKey) {
+            const inv = state.invoices[monthKey]; if (!inv) return;
+            const total = (inv.transactions || []).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            document.getElementById('month-view-title').textContent = `${MONTH_NAMES[inv.month] || inv.month} ${inv.year}`;
+            const badge = document.getElementById('month-status-badge');
+            badge.textContent = inv.isPreview ? 'Prévia' : 'Fechada';
+            badge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${inv.isPreview ? 'bg-amber-500/15 text-amber-500' : 'bg-rose-500/15 text-rose-500'}`;
+            document.getElementById('month-kpi-total').textContent = formatBRL(total);
+            document.getElementById('month-kpi-count').textContent = (inv.transactions || []).length;
+            populateMonthFilters(inv);
+            renderMonthCharts(inv);
+            renderMonthTable();
+        }
+
+        function sortTransactions(key) {
+            sortConfig.dir = sortConfig.key === key && sortConfig.dir === 'asc' ? 'desc' : 'asc';
+            sortConfig.key = key;
+            renderMonthTable();
+        }
+
+        function resetFilters() {
+            ['filter-search', 'filter-min', 'filter-max'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            ['filter-category', 'filter-subcategory', 'filter-type'].forEach(id => { const el = document.getElementById(id); if (el) el.value = 'all'; });
+            populateMonthSubcategoryFilter();
+            renderMonthTable();
+        }
+
+        function renderMonthTable() {
+            const inv = state.invoices[currentMonthKey]; if (!inv) return;
+            const q = (document.getElementById('filter-search')?.value || '').toLowerCase().trim();
+            const cat = document.getElementById('filter-category')?.value || 'all';
+            const sub = document.getElementById('filter-subcategory')?.value || 'all';
+            const type = document.getElementById('filter-type')?.value || 'all';
+            const min = parseFloat(document.getElementById('filter-min')?.value);
+            const max = parseFloat(document.getElementById('filter-max')?.value);
+
+            let rows = (inv.transactions || []).filter(t => {
+                if (cat !== 'all' && t.category !== cat) return false;
+                if (sub !== 'all' && (t.subcategory || '') !== sub) return false;
+                if (type !== 'all' && (t.type || 'À vista') !== type) return false;
+                if (!Number.isNaN(min) && Number(t.amount) < min) return false;
+                if (!Number.isNaN(max) && Number(t.amount) > max) return false;
+                if (q && !`${t.description} ${t.category} ${t.subcategory || ''} ${t.notes || ''}`.toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            rows.sort((a, b) => {
+                const dir = sortConfig.dir === 'asc' ? 1 : -1;
+                if (sortConfig.key === 'amount') return (Number(a.amount) - Number(b.amount)) * dir;
+                if (sortConfig.key === 'weekday') return getWeekdayAbbreviation(a.date).localeCompare(getWeekdayAbbreviation(b.date)) * dir;
+                return String(a[sortConfig.key] || '').localeCompare(String(b[sortConfig.key] || ''), 'pt-BR') * dir;
+            });
+
+            document.getElementById('filter-result-count').textContent = rows.length;
+            document.getElementById('filter-result-total').textContent = formatBRL(rows.reduce((s, t) => s + (Number(t.amount) || 0), 0));
+
+            document.getElementById('transactions-table-body').innerHTML = rows.map(t => {
+                const color = getCategoryColor(t.category);
+                return `<tr>
+                    <td class="py-2 px-3">${formatDateBR(t.date)}</td>
+                    <td class="py-2 px-3 text-center">${getWeekdayAbbreviation(t.date)}</td>
+                    <td class="py-2 px-3 font-medium">${escapeHtml(t.description)} <span class="text-[10px] text-slate-400">${escapeHtml(t.notes || '')}</span></td>
+                    <td class="py-2 px-3 text-center">
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium" style="background:${color}22;color:${color}">${escapeHtml(t.category || 'Outros')}</span>
+                        ${t.subcategory ? `<span class="block text-[10px] text-slate-400 mt-0.5">${escapeHtml(t.subcategory)}</span>` : ''}
+                    </td>
+                    <td class="py-2 px-3">${escapeHtml(t.type || 'À vista')}</td>
+                    <td class="py-2 px-3 text-right font-semibold">${formatBRL(t.amount)}</td>
+                    <td class="py-2 px-3 text-center whitespace-nowrap">
+                        <button type="button" onclick="openEditTransactionModal('${t.id}')" class="text-indigo-500 mr-2">✎</button>
+                        <button type="button" onclick="deleteTransaction('${t.id}')" class="text-rose-500">✕</button>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('transactions-mobile-list').innerHTML = rows.map(t => `
+                <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <p class="font-semibold truncate">${escapeHtml(t.description)}</p>
+                        <p class="text-[11px] text-slate-400">${formatDateBR(t.date)} • ${escapeHtml(t.category || 'Outros')}${t.subcategory ? ' / ' + escapeHtml(t.subcategory) : ''}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="font-bold">${formatBRL(t.amount)}</p>
+                        <button type="button" onclick="openEditTransactionModal('${t.id}')" class="text-indigo-500 text-[11px]">Editar</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        function sortAllTransactions(key) {
+            allSortConfig.dir = allSortConfig.key === key && allSortConfig.dir === 'asc' ? 'desc' : 'asc';
+            allSortConfig.key = key;
+            renderAllTransactionsView();
+        }
+
+        function renderAllTransactionsView() {
+            const monthSel = document.getElementById('all-transactions-month-filter');
+            const catSel = document.getElementById('all-transactions-category-filter');
+            const prevM = monthSel.value;
+            const prevC = catSel.value;
+
+            const keys = Object.keys(state.invoices).sort().reverse();
+            monthSel.innerHTML = `<option value="">Todas as faturas</option>` + keys.map(k => `<option value="${k}">${MONTH_NAMES[state.invoices[k].month] || k} ${state.invoices[k].year}</option>`).join('');
+            monthSel.value = [...monthSel.options].some(o => o.value === prevM) ? prevM : '';
+
+            catSel.innerHTML = `<option value="">Todas as categorias</option>` + getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+            catSel.value = [...catSel.options].some(o => o.value === prevC) ? prevC : '';
+
+            const q = (document.getElementById('all-transactions-search')?.value || '').toLowerCase().trim();
+            let all = Object.entries(state.invoices).flatMap(([k, inv]) => (inv.transactions || []).map(t => ({ ...t, key: k, rowKey: `${k}::${t.id}` })));
+            if (monthSel.value) all = all.filter(t => t.key === monthSel.value);
+            if (catSel.value) all = all.filter(t => t.category === catSel.value);
+            if (q) all = all.filter(t => `${t.description} ${t.category} ${t.subcategory || ''}`.toLowerCase().includes(q));
+
+            all.sort((a, b) => {
+                const dir = allSortConfig.dir === 'asc' ? 1 : -1;
+                if (allSortConfig.key === 'amount') return (Number(a.amount) - Number(b.amount)) * dir;
+                if (allSortConfig.key === 'month') return a.key.localeCompare(b.key) * dir;
+                return String(a[allSortConfig.key] || '').localeCompare(String(b[allSortConfig.key] || ''), 'pt-BR') * dir;
+            });
+
+            document.getElementById('all-transactions-count').textContent = all.length;
+            document.getElementById('all-transactions-total').textContent = formatBRL(all.reduce((s, t) => s + (Number(t.amount) || 0), 0));
+            updateBulkToolbar();
+
+            document.getElementById('all-transactions-table-body').innerHTML = all.map(t => {
+                const color = getCategoryColor(t.category);
+                const checked = selectedAllKeys.has(t.rowKey) ? 'checked' : '';
+                return `<tr>
+                    <td class="py-2 px-3 text-center"><input type="checkbox" ${checked} onchange="toggleRowSelection('${t.rowKey}', this.checked)"></td>
+                    <td class="py-2 px-3 text-indigo-500">${t.key}</td>
+                    <td class="py-2 px-3">${formatDateBR(t.date)}</td>
+                    <td class="py-2 px-3 text-center">${getWeekdayAbbreviation(t.date)}</td>
+                    <td class="py-2 px-3">${escapeHtml(t.description)}</td>
+                    <td class="py-2 px-3 text-center"><span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium" style="background:${color}22;color:${color}">${escapeHtml(t.category || 'Outros')}</span>${t.subcategory ? `<span class="block text-[10px] text-slate-400">${escapeHtml(t.subcategory)}</span>` : ''}</td>
+                    <td class="py-2 px-3">${escapeHtml(t.type || 'À vista')}</td>
+                    <td class="py-2 px-3 text-right font-semibold">${formatBRL(t.amount)}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function toggleRowSelection(rowKey, checked) {
+            if (checked) selectedAllKeys.add(rowKey); else selectedAllKeys.delete(rowKey);
+            updateBulkToolbar();
+        }
+        function toggleAllVisibleTransactions(checked) {
+            document.querySelectorAll('#all-transactions-table-body input[type="checkbox"]').forEach(cb => {
+                cb.checked = checked;
+                const rowKey = cb.getAttribute('onchange')?.match(/'([^']+)'/)?.[1];
+                if (rowKey) { if (checked) selectedAllKeys.add(rowKey); else selectedAllKeys.delete(rowKey); }
+            });
+            updateBulkToolbar();
+        }
+        function clearAllTransactionSelection() { selectedAllKeys.clear(); renderAllTransactionsView(); }
+        function updateBulkToolbar() {
+            const bar = document.getElementById('all-transactions-bulk-toolbar');
+            document.getElementById('all-transactions-selected-count').textContent = selectedAllKeys.size;
+            bar.classList.toggle('hidden', selectedAllKeys.size === 0);
+            const bulkCat = document.getElementById('bulk-category');
+            if (bulkCat && bulkCat.options.length <= 1) {
+                bulkCat.innerHTML = `<option value="">Categoria: Não alterar</option>` + getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+            }
+        }
+        function populateBulkSubcategories() {
+            const cat = document.getElementById('bulk-category').value;
+            const subSel = document.getElementById('bulk-subcategory');
+            const list = cat ? getSubcategoryList(cat) : [];
+            subSel.innerHTML = `<option value="__bulk_keep__">Subcategoria: Não alterar</option><option value="__bulk_clear__">Sem subcategoria</option>` + list.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        }
+        function applyBulkTransactionClassification() {
+            const cat = document.getElementById('bulk-category').value;
+            const sub = document.getElementById('bulk-subcategory').value;
+            selectedAllKeys.forEach(rowKey => {
+                const [k, id] = rowKey.split('::');
+                const tx = (state.invoices[k]?.transactions || []).find(t => t.id === id);
+                if (!tx) return;
+                if (cat) { tx.category = cat; if (isSubscriptionCategory(cat)) tx.type = 'Recorrente'; }
+                if (sub === '__bulk_clear__') tx.subcategory = '';
+                else if (sub !== '__bulk_keep__') { tx.subcategory = sub; registerSubcategory(tx.category, sub); }
+                learnMerchantRule(tx.description, tx.category, tx.subcategory);
+            });
+            saveState(); clearAllTransactionSelection(); showToast('Classificação aplicada!', 'success');
+        }
+
+        function populateTxSubcategories(selected = '') {
+            const cat = document.getElementById('tx-category').value;
+            const subSel = document.getElementById('tx-subcategory');
+            const list = getSubcategoryList(cat);
+            subSel.innerHTML = `<option value="">Sem subcategoria</option>` + list.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+            subSel.value = selected || '';
+        }
+        function openAddTransactionModal() {
+            const inv = state.invoices[currentMonthKey]; if (!inv) return;
+            document.getElementById('tx-id').value = '';
+            document.getElementById('tx-date').value = `${inv.year}-${inv.month}-01`;
+            document.getElementById('tx-amount').value = ''; document.getElementById('tx-desc').value = ''; document.getElementById('tx-notes').value = '';
+            document.getElementById('tx-category').innerHTML = getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+            populateTxSubcategories(); openModal('modal-transaction');
+        }
+        function openEditTransactionModal(txId) {
+            const inv = state.invoices[currentMonthKey]; const tx = (inv?.transactions || []).find(t => t.id === txId); if (!tx) return;
+            document.getElementById('tx-id').value = tx.id;
+            document.getElementById('tx-date').value = tx.date;
+            document.getElementById('tx-amount').value = tx.amount;
+            document.getElementById('tx-desc').value = tx.description;
+            document.getElementById('tx-category').innerHTML = getSortedCategories().map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+            document.getElementById('tx-category').value = tx.category || state.defaultCategory;
+            populateTxSubcategories(tx.subcategory || '');
+            document.getElementById('tx-type').value = tx.type || 'À vista';
+            document.getElementById('tx-notes').value = tx.notes || '';
+            openModal('modal-transaction');
+        }
+        function saveTransactionForm(e) {
+            e.preventDefault(); const inv = state.invoices[currentMonthKey]; if (!inv) return;
+            const id = document.getElementById('tx-id').value;
+            const cat = document.getElementById('tx-category').value;
+            const sub = document.getElementById('tx-subcategory').value;
+            const desc = document.getElementById('tx-desc').value.trim();
+            registerSubcategory(cat, sub); learnMerchantRule(desc, cat, sub);
+            const payload = {
+                id: id || ('tx_' + Date.now()),
+                date: document.getElementById('tx-date').value,
+                amount: parseFloat(document.getElementById('tx-amount').value) || 0,
+                description: desc, category: cat, subcategory: sub,
+                type: isSubscriptionCategory(cat) ? 'Recorrente' : document.getElementById('tx-type').value,
+                notes: document.getElementById('tx-notes').value.trim()
+            };
+            if (id) inv.transactions = inv.transactions.map(t => t.id === id ? { ...t, ...payload } : t);
+            else inv.transactions.push(payload);
+            saveState(); closeModal('modal-transaction'); renderMonthView(currentMonthKey); renderSidebar();
+        }
+        function deleteTransaction(id) { const inv = state.invoices[currentMonthKey]; if (!inv) return; inv.transactions = inv.transactions.filter(t => t.id !== id); saveState(); renderMonthView(currentMonthKey); renderSidebar(); }
+        function deleteCurrentMonth() { if (!currentMonthKey || !confirm('Excluir esta fatura?')) return; delete state.invoices[currentMonthKey]; saveState(true); navigateTo('dashboard'); }
+        function confirmClearAllData() { if (!confirm('Apagar todos os dados?')) return; state.invoices = {}; state.processedInboxIds = []; saveState(true); navigateTo('dashboard'); }
+        function exportBackupJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = 'faturaflow-backup.json'; a.click(); }
+        function importBackupJSON(e) {
+            const f = e.target.files?.[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                try {
+                    const p = JSON.parse(ev.target.result);
+                    if (!p?.invoices) throw new Error();
+                    state = { ...state, ...p, cutoffDay: Number(p.cutoffDay) || INVOICE_CUTOFF_DAY };
+                    saveState(); applyTheme(); renderSidebar(); navigateTo('dashboard');
+                    showToast('Backup restaurado!', 'success');
+                } catch { showToast('JSON inválido.', 'error'); }
+            };
+            r.readAsText(f);
+        }
+
+        async function initApp() {
+            loadState(); applyTheme(); renderSidebar(); updateGithubSyncDot(); navigateTo('dashboard');
+            const { token, gistId } = getGithubConfig();
+            if (token && gistId) {
+                await pullFromGithubGist(false);
+                await syncWhatsAppInboxFromGist(false);
+            }
+        }
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
