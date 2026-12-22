@@ -141,7 +141,7 @@
                 <div>
                     <h1 class="font-bold text-xl tracking-tight leading-none">Fatura<span class="text-indigo-500">Flow</span></h1>
                     <p class="text-[11px] font-medium text-slate-400 mt-1">Análise de Cartão de Crédito</p>
-                    <p id="last-update-sidebar" class="text-[10px] font-medium text-emerald-500/90 mt-0.5">Último update: 21/12/2026 às 22:03</p>
+                    <p id="last-update-sidebar" class="text-[10px] font-medium text-emerald-500/90 mt-0.5">Último update: 22/12/2026 às 03:50</p>
                 </div>
             </div>
             <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-200">
@@ -529,8 +529,7 @@
                                     <option value="À vista">À vista</option>
                                     <option value="Recorrente">Recorrente</option>
                                     <option value="Parcelado">Parcelado</option>
-                                    <option value="Fixo">Fixo</option>
-                                    <option value="Variável">Variável</option>
+                                    <option value="Projeção">Projeção</option>
                                 </select>
                             </div>
                             <div class="col-span-2 sm:col-span-1 grid grid-cols-2 gap-2">
@@ -903,8 +902,7 @@
                         <option value="À vista">À vista</option>
                         <option value="Recorrente">Recorrente</option>
                         <option value="Parcelado">Parcelado</option>
-                        <option value="Fixo">Fixo</option>
-                        <option value="Variável">Variável</option>
+                        <option value="Projeção">Projeção</option>
                     </select>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
@@ -3017,7 +3015,7 @@ Regras obrigatórias:
             let month = parseInt(lastInvoice.month, 10);
             const projection = { labels: [], installments: [], subscriptions: [], otherSpending: [] };
             const monthlySubscriptions = lastInvoice.transactions
-                .filter(transaction => (transaction.type === 'Recorrente' || transaction.category === subscriptionCategory) && transaction.amount > 0)
+                .filter(transaction => (transaction.type === 'Recorrente' || transaction.type === 'Projeção' || transaction.category === subscriptionCategory) && transaction.amount > 0)
                 .reduce((sum, transaction) => sum + transaction.amount, 0);
 
             for (let monthOffset = 1; monthOffset <= 6; monthOffset++) {
@@ -4294,7 +4292,11 @@ const clean = t => {
 const oNormalize = normalizeExistingData;
 normalizeExistingData = function () {
     oNormalize();
-    Object.values(state.invoices).forEach(i => (i.transactions || []).forEach(clean));
+    Object.values(state.invoices).forEach(i => (i.transactions || []).forEach(t => {
+        clean(t);
+        if (t.type === 'Fixo') t.type = 'Recorrente';
+        if (t.type === 'Variável') t.type = 'À vista';
+    }));
 };
 const oReview = renderReviewTable;
 renderReviewTable = function () { pendingImportTransactions.forEach(clean); oReview(); };
@@ -4344,15 +4346,20 @@ syncFuturePreviews = function () {
         if (!dup) inv.transactions.push(c);
     };
     const list = state.invoices[base]?.transactions || [];
-    const horizon = Math.max(0, ...list.map(remaining));
+    const repeats = t => t.amount > 0 && (t.type === 'Recorrente' || t.type === 'Projeção' || isSubscriptionCategoryName(t.category));
     list.filter(t => !isAdjustmentTransaction(t)).forEach(t => {
-        const rem = remaining(t);
-        const recurring = t.amount > 0 && (t.type === 'Recorrente' || t.type === 'Fixo' || isSubscriptionCategoryName(t.category));
-        for (let n = 1; n <= (rem || (recurring ? horizon : 0)); n++) add(project(t, addMonths(base, n), n, rem > 0), addMonths(base, n), recurring);
+        const rem = remaining(t), recurring = !rem && repeats(t);
+        for (let n = 1; n <= (rem || (recurring ? 6 : 0)); n++) add(project(t, addMonths(base, n), n, rem > 0), addMonths(base, n), recurring);
     });
-    // Parcelas de compras que entraram direto nas prévias
-    future().forEach(k => state.invoices[k].transactions.filter(t => isUserTx(t) && remaining(t) > 0).forEach(t => {
-        for (let n = 1; n <= remaining(t); n++) add(project(t, addMonths(k, n), n, true), addMonths(k, n), false);
+    // Lançamentos feitos direto nas prévias também seguem para os meses seguintes
+    future().forEach(k => state.invoices[k].transactions.filter(isUserTx).forEach(t => {
+        const rem = remaining(t), recurring = !rem && repeats(t);
+        const end = addMonths(base || k, 6);
+        for (let n = 1; rem ? n <= rem : (recurring && addMonths(k, n) <= end); n++) {
+            const key = addMonths(k, n), c = project(t, key, n, rem > 0);
+            const there = state.invoices[key]?.transactions.some(u => txKey(u) === c.projKey || (recurring && merchant(u) === merchant(c)));
+            if (!there) add(c, key, recurring);
+        }
     }));
     future().forEach(k => {
         const i = state.invoices[k];
@@ -4471,8 +4478,53 @@ div.needs-check { background: #fef08a !important; border: 2px solid #ea580c !imp
 .dark div.needs-check { background: #713f12 !important; }
 tr.needs-check select, div.needs-check select { background: #fff !important; color: #111827 !important; }`;
 document.head.appendChild(style);
+/* ---------- Tipo de gasto editável na linha ---------- */
+const pad = n => String(n).padStart(2, '0');
+window.changeType = function (key, id, value) {
+    const t = claim(key, id) || state.invoices[key]?.transactions.find(x => x.id === id);
+    if (!t) return;
+    const redraw = () => currentView === 'transactions' ? renderAllTransactionsView() : renderMonthView(currentMonthKey);
+    let cur = null, tot = null;
+    if (value === 'Parcelado') {
+        const answer = prompt('Parcela atual/total (ex.: 02/10):', t.installmentTotal ? `${pad(t.installmentCurrent)}/${pad(t.installmentTotal)}` : '01/02');
+        const m = String(answer || '').match(/^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/);
+        if (!m || +m[1] < 1 || +m[2] < 2 || +m[1] > +m[2]) {
+            if (answer !== null) showToast('Use o formato atual/total, como 02/10.', 'error');
+            return redraw();
+        }
+        cur = +m[1];
+        tot = +m[2];
+    }
+    if (state.invoices[key].isPreview) t.source ||= 'manual';
+    Object.assign(t, { type: value, installmentCurrent: cur, installmentTotal: tot });
+    syncFuturePreviews();
+    saveState();
+    redraw();
+    renderSidebar();
+    showToast('Tipo atualizado e prévias recalculadas.', 'success');
+};
+function typeSelect(row) {
+    const ref = row.querySelector('select[data-transaction-id]');
+    const cell = row.tagName === 'TR' ? row.cells[ref?.dataset.invoiceKey ? 6 : 4] : row.querySelector('span.bg-slate-100');
+    if (!ref || !cell) return;
+    const key = ref.dataset.invoiceKey || currentMonthKey, id = ref.dataset.transactionId;
+    const t = state.invoices[key]?.transactions.find(x => x.id === id);
+    if (!t) return;
+    const parcel = t.type === 'Parcelado' && t.installmentTotal;
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', 'Alterar tipo de gasto');
+    select.className = 'rounded-full border-0 bg-slate-100 dark:bg-surface-800 px-2 py-0.5 text-[11px] font-medium cursor-pointer';
+    const options = ['À vista', 'Parcelado', 'Recorrente', 'Projeção'];
+    if (!options.includes(t.type)) options.unshift(t.type);
+    options.forEach(o => select.add(new Option(o === 'Parcelado' && parcel ? `Parcelado ${pad(t.installmentCurrent)}/${pad(t.installmentTotal)}` : o, o, false, o === t.type)));
+    if (parcel) select.add(new Option('Alterar parcela…', 'edit'));
+    select.onchange = () => changeType(key, id, select.value === 'edit' ? 'Parcelado' : select.value);
+    cell.replaceChildren(select);
+}
+
 function highlight(...ids) {
     ids.forEach(id => [...(document.getElementById(id)?.children || [])].forEach(row => {
+        typeSelect(row);
         const select = row.querySelector('select[aria-label^="Alterar categoria"]');
         row.classList.toggle('needs-check', /validar|verificar/i.test(select?.value || ''));
     }));
