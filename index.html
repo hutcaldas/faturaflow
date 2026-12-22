@@ -141,7 +141,7 @@
                 <div>
                     <h1 class="font-bold text-xl tracking-tight leading-none">Fatura<span class="text-indigo-500">Flow</span></h1>
                     <p class="text-[11px] font-medium text-slate-400 mt-1">Análise de Cartão de Crédito</p>
-                    <p id="last-update-sidebar" class="text-[10px] font-medium text-emerald-500/90 mt-0.5">Último update: 22/12/2026 às 03:50</p>
+                    <p id="last-update-sidebar" class="text-[10px] font-medium text-emerald-500/90 mt-0.5">Último update: 22/12/2026 às 03:59</p>
                 </div>
             </div>
             <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-200">
@@ -4533,6 +4533,52 @@ const oMonthTable = renderMonthTable;
 renderMonthTable = function () { oMonthTable(); highlight('transactions-table-body', 'transactions-mobile-list'); };
 const oAllView = renderAllTransactionsView;
 renderAllTransactionsView = function () { oAllView(); highlight('all-transactions-table-body', 'all-transactions-mobile-list'); };
+
+/* ---------- Gráficos de pizza por tipo de gasto ---------- */
+const TYPE_COLORS = { 'À vista': '#3b82f6', 'Parcelado': '#f59e0b', 'Recorrente': '#a855f7', 'Projeção': '#14b8a6' };
+const typeCharts = {};
+function typePie(id, transactions, subtitle, place) {
+    let card = document.getElementById(id);
+    if (!card) {
+        card = document.createElement('div');
+        card.id = id;
+        card.className = 'bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm';
+        card.innerHTML = '<h3 class="font-bold text-sm sm:text-base">Gastos por Tipo</h3><p class="text-xs text-slate-500 dark:text-slate-400 mb-3"></p><div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center"><div class="h-56 relative"><canvas></canvas></div><div class="space-y-2 text-xs"></div></div>';
+        place(card);
+    }
+    const totals = {};
+    transactions.forEach(t => { if (t.amount > 0) totals[t.type] = (totals[t.type] || 0) + t.amount; });
+    const names = Object.keys(totals), sum = names.reduce((a, n) => a + totals[n], 0);
+    const color = n => TYPE_COLORS[n] || '#64748b';
+    const percent = v => (v / sum * 100).toFixed(1).replace('.', ',') + '%';
+    card.querySelector('p').textContent = subtitle;
+    card.querySelector('.space-y-2').innerHTML = names.length ? names.map(n => `<div class="flex justify-between gap-2"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${color(n)}"></span>${escapeHtml(n)}</span><strong>${formatBRL(totals[n])} · ${percent(totals[n])}</strong></div>`).join('') : '<p class="text-slate-400">Sem gastos para exibir.</p>';
+    typeCharts[id]?.destroy();
+    typeCharts[id] = new Chart(card.querySelector('canvas'), {
+        type: 'pie',
+        data: { labels: names, datasets: [{ data: names.map(n => totals[n]), backgroundColor: names.map(color), borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.label}: ${formatBRL(c.raw)}` } } } }
+    });
+}
+const oDashboard = renderDashboard;
+renderDashboard = function () {
+    oDashboard();
+    const keys = Object.keys(state.invoices);
+    if (!keys.length) return;
+    const closed = closedKeys();
+    const list = (closed.length ? closed : keys).flatMap(k => state.invoices[k].transactions.filter(t => !isAdjustmentTransaction(t)));
+    typePie('type-pie-dashboard', list, closed.length ? 'Acumulado das faturas fechadas' : 'Acumulado das prévias', card => {
+        const content = document.getElementById('dashboard-content');
+        content.insertBefore(card, content.lastElementChild);
+    });
+};
+const oMonthPie = renderMonthView;
+renderMonthView = function (key) {
+    oMonthPie(key);
+    if (!state.invoices[key]) return;
+    typePie('type-pie-month', getMonthSpendingTransactions(state.invoices[key]), 'Distribuição desta fatura',
+        card => document.getElementById('chart-month-categories').closest('.grid').after(card));
+};
 
 /* ---------- Entrada automática ---------- */
 function money(v) {
