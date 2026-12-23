@@ -4764,13 +4764,33 @@ function readList(content) {
         return content.split('\n').filter(l => l.trim()).map(l => { try { return JSON.parse(l); } catch { return l; } });
     }
 }
+function stampMs(s) {
+    if (/^\d{10}$/.test(s)) return s * 1000;
+    if (/^\d{13}$/.test(s)) return Number(s);
+    const br = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\D+(\d{1,2}):(\d{2})/);
+    return br ? new Date(br[3], br[2] - 1, br[1], br[4], br[5]).getTime() : Date.parse(s);
+}
+function dropRepeats(items) {
+    const WINDOW = 3 * 60 * 60 * 1000; // 3 horas
+    const last = new Map(), repeated = new Set();
+    items.filter(Boolean)
+        .map(p => ({ p, time: stampMs(p.seed.split('|')[0]) }))
+        .filter(x => !isNaN(x.time))
+        .sort((a, b) => a.time - b.time)
+        .forEach(({ p, time }) => {
+            const k = `${normalizeMerchantKey(p.desc)}|${Math.round(p.amount * 100)}|${p.total}`;
+            if (last.has(k) && time - last.get(k) <= WINDOW) repeated.add(p);
+            last.set(k, time); // cada repetição renova o prazo
+        });
+    return items.filter(p => !repeated.has(p));
+}
+    
 function applyInbox(content) {
     const done = new Set(Object.values(state.invoices).flatMap(i => i.inboxDone || []));
     const last = closedKeys().pop() || '';
     const seen = {};
     let added = 0, invalid = 0, fixed = 0;
-    readList(content).forEach(raw => {
-        const p = parseItem(raw);
+    dropRepeats(readList(content).map(parseItem)).forEach(p => {
         if (!p) { invalid++; return; }
         let id = String(p.id || `${p.date}|${p.desc}|${p.amount}|${p.seed}`);
         seen[id] = (seen[id] || 0) + 1;
@@ -4841,5 +4861,111 @@ setInterval(refresh, 5 * 60 * 1000);
 window.faturaflowInbox = { applyInbox, parseItem, suggest };
 })();
     </script>
+    <style>
+/* Todas as colunas visíveis, sem rolagem horizontal */
+@media (min-width: 768px) {
+    main { max-width: none; }
+    :is(#view-month, #view-transactions) .overflow-x-auto { overflow-x: visible; }
+    :is(#view-month, #view-transactions) table { width: 100%; }
+    :is(#view-month, #view-transactions) :is(th, td) {
+        padding: 6px 4px !important;
+        white-space: normal !important;
+        max-width: none !important;
+        overflow: visible !important;
+    }
+    :is(#view-month, #view-transactions) td.truncate { overflow-wrap: anywhere; min-width: 100px; }
+    :is(#view-month, #view-transactions) :is(td.text-right, td.text-slate-500) { white-space: nowrap !important; }
+    :is(#view-month, #view-transactions) td :is(select, input[type="text"]) {
+        width: 100% !important;
+        min-width: 0;
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+    :is(#view-month, #view-transactions) td .flex-nowrap { flex-direction: column; }
+    :is(#view-month, #view-transactions) td:has(.flex-nowrap) { width: 14%; min-width: 92px; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+    :is(#view-month, #view-transactions) :is(th, td, td *) { font-size: 10px !important; letter-spacing: 0; }
+}
+</style>
+
+<script>
+/* Colar várias compras em "Adicionar Lançamento" */
+(() => {
+const box = document.createElement('div');
+box.className = 'space-y-2 pb-4 border-b border-slate-200 dark:border-slate-800';
+box.innerHTML = `
+    <label for="bulk-paste" class="block text-xs font-medium text-slate-500">Colar várias compras (uma por linha)</label>
+    <textarea id="bulk-paste" rows="4" placeholder="21/12 Padaria Central 33,89&#10;22/12 Loja X 2/10 120,00" class="w-full p-3 rounded-xl text-sm bg-slate-50 dark:bg-surface-950 border border-slate-200 dark:border-slate-700"></textarea>
+    <button type="button" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Adicionar todas</button>`;
+document.getElementById('tx-form').prepend(box);
+const area = box.querySelector('textarea');
+
+function parseLine(line, inv) {
+    if (/compra|aprovad/i.test(line)) return window.faturaflowInbox.parseItem(line);
+    const value = line.match(/(-)?\s*(?:R\$\s*)?(-)?\s*(\d{1,3}(?:\.\d{3})+,\d{2}|\d+[,.]\d{2})$/);
+    if (!value) return null;
+    let desc = line.slice(0, value.index).trim();
+    let date = `${inv.year}-${inv.month}-01`;
+    const d = desc.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s+/);
+    if (d) {
+        const year = d[3] || (Number(d[2]) > Number(inv.month) ? inv.year - 1 : inv.year);
+        date = `${year}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`;
+        if (getWeekdayAbbreviation(date) === '-') return null;
+        desc = desc.slice(d[0].length).trim();
+    }
+    if (!desc) return null;
+    let number = value[3];
+    if (number.includes(',')) number = number.replace(/\./g, '').replace(',', '.');
+    const amount = Number(number) * (value[1] || value[2] ? -1 : 1);
+    return amount ? { date, desc, amount } : null;
+}
+
+box.querySelector('button').onclick = () => {
+    const key = currentMonthKey;
+    const inv = state.invoices[key];
+    if (!inv) return;
+    const failed = [];
+    let added = 0;
+    area.value.split('\n').map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean).forEach(line => {
+        const p = parseLine(line, inv);
+        if (!p) return failed.push(line);
+        const desc = p.desc.replace(/[<>"`]/g, ' ').trim();
+        const rule = getLearnedRule(desc);
+        const category = autoCategorize(desc);
+        const part = desc.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+        let cur = part ? Number(part[1]) : null, tot = part ? Number(part[2]) : null;
+        if (!(cur >= 1 && tot >= 2 && cur <= tot)) cur = tot = null;
+        if (!tot && p.total > 1) { cur = 1; tot = p.total; }
+        const recurring = isSubscriptionCategoryName(category);
+        if (recurring) cur = tot = null;
+        inv.transactions.push({
+            id: 'tx_user_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            source: 'manual',
+            date: p.date, description: desc, amount: p.amount, category,
+            subcategory: rule?.subcategory || '',
+            type: recurring ? 'Recorrente' : p.amount < 0 ? 'Crédito' : tot ? 'Parcelado' : 'À vista',
+            installmentCurrent: cur, installmentTotal: tot, notes: ''
+        });
+        added++;
+    });
+    area.value = failed.join('\n');
+    if (added) {
+        syncFuturePreviews();
+        saveState();
+        if (currentView === 'transactions') renderAllTransactionsView();
+        else renderMonthView(key);
+        renderSidebar();
+    }
+    showToast(`${added} compra(s) adicionada(s)${failed.length ? `, ${failed.length} linha(s) não reconhecida(s)` : ''}.`, failed.length ? 'info' : 'success');
+    if (added && !failed.length) closeModal('modal-transaction');
+};
+
+const oAdd = openAddTransactionModal;
+openAddTransactionModal = function () { area.value = ''; box.hidden = false; oAdd(); };
+const oEdit = openEditTransactionModal;
+openEditTransactionModal = function (id) { box.hidden = true; oEdit(id); };
+})();
+</script>
 </body>
 </html>
